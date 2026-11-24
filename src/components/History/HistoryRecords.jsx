@@ -285,28 +285,28 @@ export default function HistoryRecords() {
         {/* Tab Header & Filter Bar */}
         <div className="p-4 border-b border-gray-100 bg-gray-50/70 flex flex-col md:flex-row md:items-center justify-between gap-4">
           {/* Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-gray-200/60 rounded-xl">
+          <div className="flex items-center gap-1.5 p-1 bg-gray-200/60 rounded-xl overflow-x-auto w-full md:w-auto">
             <button
               onClick={() => setActiveTab('invoices')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+              className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap flex-1 sm:flex-none justify-center ${
                 activeTab === 'invoices'
                   ? 'bg-white text-indigo-700 shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
-              <span>Previous Bills & Invoices ({filteredInvoices.length})</span>
+              <span><span className="hidden sm:inline">Previous </span>Bills ({filteredInvoices.length})</span>
             </button>
             <button
               onClick={() => setActiveTab('customers')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+              className={`px-3 sm:px-4 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap flex-1 sm:flex-none justify-center ${
                 activeTab === 'customers'
                   ? 'bg-white text-indigo-700 shadow-sm'
                   : 'text-gray-600 hover:text-gray-900'
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span>Total Customer Records ({aggregatedCustomers.length})</span>
+              <span><span className="hidden sm:inline">Total </span>Customers ({aggregatedCustomers.length})</span>
             </button>
           </div>
 
@@ -351,10 +351,88 @@ export default function HistoryRecords() {
           </div>
         </div>
 
-        {/* Tab 1: Previous Invoices Table */}
+        {/* Tab 1: Previous Invoices */}
         {activeTab === 'invoices' && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <>
+            {/* Mobile Cards for Invoices */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {loading ? (
+                <div className="py-12 text-center text-gray-400">
+                  <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                  Loading bill history...
+                </div>
+              ) : filteredInvoices.length === 0 ? (
+                <div className="py-12 text-center text-gray-400">
+                  No invoices found matching your search.
+                </div>
+              ) : (
+                filteredInvoices.map((inv) => {
+                  const isPaid = (inv.status || '').toLowerCase() === 'paid';
+                  const isPartial = (inv.status || '').toLowerCase() === 'partial';
+                  const totalVal = parseFloat(inv.total) || 0;
+
+                  return (
+                    <div key={inv.id} className="p-4 space-y-2.5 bg-white">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-bold text-indigo-600 text-sm">
+                          {inv.invoice_number || `INV-${inv.id}`}
+                        </span>
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                          isPaid
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : isPartial
+                            ? 'bg-amber-50 text-amber-700 border-amber-200'
+                            : 'bg-red-50 text-red-700 border-red-200'
+                        }`}>
+                          {isPaid ? 'PAID' : isPartial ? 'PARTIAL' : 'PENDING'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-gray-900 text-sm truncate">{inv.customer_name || 'Walk-in Customer'}</p>
+                          {inv.customer_phone && (
+                            <p className="text-xs text-gray-500 font-mono mt-0.5">📞 {inv.customer_phone}</p>
+                          )}
+                          {inv.device_model && (
+                            <p className="text-xs text-blue-900 font-semibold mt-1">📱 {inv.device_model}</p>
+                          )}
+                        </div>
+                        <div className="text-right flex-shrink-0">
+                          <p className="text-base font-extrabold text-gray-900">{formatCurrency(totalVal)}</p>
+                          <p className="text-[10px] text-gray-400 mt-0.5">
+                            {inv.invoice_date || (inv.created_at ? formatIndianDate(inv.created_at) : '')}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+                        {inv.customer_phone && (
+                          <button
+                            onClick={() => handleSendWhatsApp(inv.customer_phone, inv.invoice_number, totalVal)}
+                            className="p-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg transition-colors border border-emerald-200 flex items-center gap-1 text-xs font-bold"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>WhatsApp</span>
+                          </button>
+                        )}
+                        <Link
+                          to={`/invoices/view/${inv.id}`}
+                          className="p-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg transition-colors border border-indigo-200 flex items-center gap-1 text-xs font-bold"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>View Bill</span>
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-gray-50/80 border-b border-gray-100 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
                   <th className="py-3 px-4">Invoice / Bill #</th>
@@ -453,80 +531,132 @@ export default function HistoryRecords() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {/* Tab 2: Total Customer Records */}
         {activeTab === 'customers' && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-gray-50/80 border-b border-gray-100 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
-                  <th className="py-3 px-4">Customer Name</th>
-                  <th className="py-3 px-4">Mobile Number</th>
-                  <th className="py-3 px-4">Location / Address</th>
-                  <th className="py-3 px-4 text-center">Total Invoices / Visits</th>
-                  <th className="py-3 px-4 text-right">Lifetime Billed (₹)</th>
-                  <th className="py-3 px-4">Last Visit</th>
-                  <th className="py-3 px-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100 text-xs">
-                {loading ? (
-                  <tr>
-                    <td colSpan="7" className="py-12 text-center text-gray-400">
-                      <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-                      Loading customer directory...
-                    </td>
-                  </tr>
-                ) : aggregatedCustomers.length === 0 ? (
-                  <tr>
-                    <td colSpan="7" className="py-12 text-center text-gray-400">
-                      No customer records found.
-                    </td>
-                  </tr>
-                ) : (
-                  aggregatedCustomers.map((cust, idx) => (
-                    <tr key={idx} className="hover:bg-purple-50/30 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-gray-900 flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-purple-100 text-purple-700 font-bold flex items-center justify-center text-xs">
+          <>
+            {/* Mobile Cards for Customers */}
+            <div className="md:hidden divide-y divide-gray-100">
+              {loading ? (
+                <div className="py-12 text-center text-gray-400">
+                  <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                  Loading customer directory...
+                </div>
+              ) : aggregatedCustomers.length === 0 ? (
+                <div className="py-12 text-center text-gray-400">
+                  No customer records found.
+                </div>
+              ) : (
+                aggregatedCustomers.map((cust, idx) => (
+                  <div key={idx} className="p-4 space-y-2 bg-white">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className="w-8 h-8 rounded-full bg-purple-100 text-purple-700 font-bold flex items-center justify-center text-xs">
                           {cust.name.charAt(0).toUpperCase()}
                         </div>
-                        <span>{cust.name}</span>
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-gray-700">
-                        {cust.phone || 'N/A'}
-                      </td>
-                      <td className="py-3.5 px-4 text-gray-500">
-                        {cust.city || cust.address || 'Local'}
-                      </td>
-                      <td className="py-3.5 px-4 text-center">
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px]">
-                          {cust.totalBills} Bills
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-right font-bold text-emerald-600">
-                        {formatCurrency(cust.totalSpent)}
-                      </td>
-                      <td className="py-3.5 px-4 text-gray-500 whitespace-nowrap">
-                        {cust.lastVisit ? formatIndianDate(cust.lastVisit) : 'Recent'}
-                      </td>
-                      <td className="py-3.5 px-4 text-center">
-                        <button
-                          onClick={() => {
-                            setSearchQuery(cust.phone || cust.name);
-                            setActiveTab('invoices');
-                          }}
-                          className="px-2.5 py-1 bg-gray-100 hover:bg-indigo-50 text-gray-700 hover:text-indigo-700 rounded-lg text-xs font-medium transition-colors"
-                        >
-                          View Bills
-                        </button>
+                        <div>
+                          <p className="font-bold text-gray-900 text-sm">{cust.name}</p>
+                          <p className="text-xs text-gray-500 font-mono">📞 {cust.phone || 'N/A'}</p>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px] border border-blue-200">
+                        {cust.totalBills} Bills
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs pt-2 border-t border-gray-100">
+                      <span className="text-gray-500">
+                        Spent: <strong className="text-emerald-700 font-bold">{formatCurrency(cust.totalSpent)}</strong>
+                      </span>
+                      <button
+                        onClick={() => {
+                          setSearchQuery(cust.phone || cust.name);
+                          setActiveTab('invoices');
+                        }}
+                        className="px-2.5 py-1 bg-gray-100 hover:bg-indigo-50 text-gray-700 hover:text-indigo-700 rounded-lg text-xs font-semibold transition-colors"
+                      >
+                        View Bills →
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-gray-50/80 border-b border-gray-100 text-[11px] font-semibold text-gray-500 uppercase tracking-wider">
+                    <th className="py-3 px-4">Customer Name</th>
+                    <th className="py-3 px-4">Mobile Number</th>
+                    <th className="py-3 px-4">Location / Address</th>
+                    <th className="py-3 px-4 text-center">Total Invoices / Visits</th>
+                    <th className="py-3 px-4 text-right">Lifetime Billed (₹)</th>
+                    <th className="py-3 px-4">Last Visit</th>
+                    <th className="py-3 px-4 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-xs">
+                  {loading ? (
+                    <tr>
+                      <td colSpan="7" className="py-12 text-center text-gray-400">
+                        <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+                        Loading customer directory...
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ) : aggregatedCustomers.length === 0 ? (
+                    <tr>
+                      <td colSpan="7" className="py-12 text-center text-gray-400">
+                        No customer records found.
+                      </td>
+                    </tr>
+                  ) : (
+                    aggregatedCustomers.map((cust, idx) => (
+                      <tr key={idx} className="hover:bg-purple-50/30 transition-colors">
+                        <td className="py-3.5 px-4 font-semibold text-gray-900 flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-purple-100 text-purple-700 font-bold flex items-center justify-center text-xs">
+                            {cust.name.charAt(0).toUpperCase()}
+                          </div>
+                          <span>{cust.name}</span>
+                        </td>
+                        <td className="py-3.5 px-4 font-mono text-gray-700">
+                          {cust.phone || 'N/A'}
+                        </td>
+                        <td className="py-3.5 px-4 text-gray-500">
+                          {cust.city || cust.address || 'Local'}
+                        </td>
+                        <td className="py-3.5 px-4 text-center">
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px]">
+                            {cust.totalBills} Bills
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right font-bold text-emerald-600">
+                          {formatCurrency(cust.totalSpent)}
+                        </td>
+                        <td className="py-3.5 px-4 text-gray-500 whitespace-nowrap">
+                          {cust.lastVisit ? formatIndianDate(cust.lastVisit) : 'Recent'}
+                        </td>
+                        <td className="py-3.5 px-4 text-center">
+                          <button
+                            onClick={() => {
+                              setSearchQuery(cust.phone || cust.name);
+                              setActiveTab('invoices');
+                            }}
+                            className="px-2.5 py-1 bg-gray-100 hover:bg-indigo-50 text-gray-700 hover:text-indigo-700 rounded-lg text-xs font-medium transition-colors"
+                          >
+                            View Bills
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

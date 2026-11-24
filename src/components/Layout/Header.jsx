@@ -3,7 +3,7 @@ import { useLocation, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSettings } from '../../contexts/SettingsContext';
 import { BUSINESS_PRESETS } from '../../utils/presets';
-import { Bell, Search, ShieldCheck, Plus, Smartphone, IndianRupee } from 'lucide-react';
+import { Bell, Search, ShieldCheck, Plus, Smartphone, IndianRupee, LogOut } from 'lucide-react';
 
 const pageTitles = {
   '/dashboard': 'Dashboard — Day, Week & Month Tracker',
@@ -19,9 +19,14 @@ const pageTitles = {
 export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, logout } = useAuth();
   const { settings } = useSettings();
   const activePreset = BUSINESS_PRESETS[settings.business_type];
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
 
   const getPageTitle = () => {
     if (pageTitles[location.pathname]) return pageTitles[location.pathname];
@@ -88,13 +93,23 @@ export default function Header() {
           </Link>
         )}
 
-        <span className={`text-xs px-2.5 py-1 rounded-full font-semibold border ${
+        <span className={`hidden sm:inline-flex text-xs px-2.5 py-1 rounded-full font-semibold border ${
           isAdmin
             ? 'bg-purple-50 text-purple-700 border-purple-200'
             : 'bg-emerald-50 text-emerald-700 border-emerald-200'
         }`}>
           {isAdmin ? '👑 Admin (Seller)' : '👤 Client (Shop)'}
         </span>
+
+        {/* Mobile Logout Button */}
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="md:hidden p-2 text-slate-500 hover:text-red-600 rounded-lg hover:bg-slate-100 transition-colors"
+          title="Logout"
+        >
+          <LogOut className="w-4 h-4" />
+        </button>
 
         {/* Date (Indian Locale) */}
         <div className="hidden lg:block text-right border-l border-gray-200 pl-3">

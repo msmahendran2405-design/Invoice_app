@@ -285,8 +285,93 @@ export default function InvoiceList() {
             </Link>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left">
+          <>
+            {/* Mobile Card List (Visible on phones, hidden on desktop) */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {filteredInvoices.map((invoice) => {
+                const rStatus = invoice.repair_status || 'Delivered to Customer';
+                return (
+                  <div key={invoice.id} className="p-4 space-y-3 bg-white">
+                    <div className="flex items-center justify-between">
+                      <Link to={`/invoices/view/${invoice.id}`} className="text-blue-600 font-bold font-mono text-sm">
+                        {invoice.invoice_number}
+                      </Link>
+                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
+                        invoice.status === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'
+                      }`}>
+                        {invoice.status === 'paid' ? '● Paid' : '● Due'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-slate-900 text-sm truncate">{invoice.customer_name || 'Walk-in Customer'}</p>
+                        {invoice.customer_phone && (
+                          <p className="text-xs text-slate-500 font-mono mt-0.5">📞 {invoice.customer_phone}</p>
+                        )}
+                        {invoice.device_model && (
+                          <p className="text-xs text-blue-900 font-semibold mt-1">📱 {invoice.device_model}</p>
+                        )}
+                        {invoice.issue_reported && (
+                          <p className="text-xs text-slate-500 truncate max-w-[200px] mt-0.5">{invoice.issue_reported}</p>
+                        )}
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <p className="text-base font-extrabold text-slate-900">{formatCurrency(invoice.total)}</p>
+                        <p className="text-[10px] text-slate-400 mt-0.5">{invoice.invoice_date || ''}</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          value={rStatus}
+                          onChange={(e) => handleRepairStatusChange(invoice.id, e.target.value)}
+                          className="text-[11px] font-bold px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 max-w-[140px]"
+                        >
+                          <option value="Received / Job Intake">Received</option>
+                          <option value="Under Diagnosis / Inspection">Inspection</option>
+                          <option value="Waiting for Spare Parts">Waiting Spares</option>
+                          <option value="Repair in Progress / Working">In Progress</option>
+                          <option value="Repaired / Ready for Pickup">Ready</option>
+                          <option value="Delivered to Customer">Delivered</option>
+                          <option value="Returned Unrepaired">Unrepaired</option>
+                        </select>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        {invoice.customer_phone && (
+                          <button
+                            onClick={() => sendWhatsAppUpdate(invoice)}
+                            className="p-2 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200 text-xs font-bold"
+                            title="Send WhatsApp Update"
+                          >
+                            <MessageCircle className="w-4 h-4" />
+                          </button>
+                        )}
+                        <Link
+                          to={`/invoices/view/${invoice.id}`}
+                          className="p-2 bg-blue-50 text-blue-700 rounded-lg border border-blue-200 text-xs font-bold"
+                          title="View Bill"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </Link>
+                        <Link
+                          to={`/invoices/edit/${invoice.id}`}
+                          className="p-2 bg-slate-50 text-slate-700 rounded-lg border border-slate-200 text-xs font-bold"
+                          title="Edit Bill"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs font-bold uppercase tracking-wider">
                 <tr>
                   <th className="py-3 px-4">Bill #</th>
@@ -436,6 +521,7 @@ export default function InvoiceList() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 
