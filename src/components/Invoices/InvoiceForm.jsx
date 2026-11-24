@@ -390,23 +390,143 @@ export default function InvoiceForm() {
               </div>
             </div>
 
-            {/* Quick Pick Chips */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[11px] font-semibold text-gray-400 mr-1">Quick Add:</span>
-              {QUICK_ITEMS.map((preset, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => handleAddQuickItem(preset)}
-                  className="px-2.5 py-1 bg-gray-50 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 border border-gray-200 text-gray-700 rounded-lg text-xs font-medium transition-all"
-                >
-                  + {preset.name} (₹{preset.rate})
-                </button>
-              ))}
+            {/* Quick Pick Chips (Horizontal Scroll on Mobile) */}
+            <div className="pt-1">
+              <span className="text-[11px] font-semibold text-gray-400 block mb-1.5">⚡ Quick Presets:</span>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 no-scrollbar scroll-smooth">
+                {QUICK_ITEMS.map((preset, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleAddQuickItem(preset)}
+                    className="whitespace-nowrap px-3 py-1.5 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-all shrink-0 active:scale-95 shadow-2xs"
+                  >
+                    + {preset.name} (₹{preset.rate})
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Line Items Table */}
-            <div className="overflow-x-auto rounded-xl border border-gray-200">
+            {/* Mobile View (< md): Touch-Friendly Line Item Cards */}
+            <div className="block md:hidden space-y-3">
+              {items.map((item, index) => {
+                const lineTotal = (parseFloat(item.quantity) || 1) * (parseFloat(item.unit_price) || 0);
+                return (
+                  <div key={item.id} className="p-3.5 bg-slate-50/80 rounded-2xl border border-slate-200 space-y-3 relative shadow-2xs">
+                    {/* Top Row: Description & Remove */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex-1">
+                        <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+                          Item #{index + 1} Description *
+                        </label>
+                        <input
+                          type="text"
+                          value={item.description}
+                          onChange={e => handleItemChange(index, 'description', e.target.value)}
+                          required
+                          placeholder="e.g. Display Combo / Battery / 11D Glass"
+                          className="w-full bg-white border border-slate-200 focus:ring-2 focus:ring-indigo-500 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 shadow-2xs"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem(index)}
+                        className="mt-5 p-2 text-slate-400 hover:text-red-600 bg-white hover:bg-red-50 rounded-xl border border-slate-200 hover:border-red-200 transition-colors shrink-0"
+                        title="Remove Item"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Middle Row: Quantity Stepper & Unit Price */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+                          Quantity
+                        </label>
+                        <div className="flex items-center bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const cur = parseFloat(item.quantity) || 1;
+                              if (cur > 1) handleItemChange(index, 'quantity', cur - 1);
+                            }}
+                            className="w-9 h-9 flex items-center justify-center font-bold text-slate-600 hover:bg-slate-100 active:bg-slate-200 text-sm border-r border-slate-200"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            min="1"
+                            value={item.quantity}
+                            onChange={e => handleItemChange(index, 'quantity', e.target.value)}
+                            className="w-full text-center font-bold text-xs py-1.5 focus:outline-hidden"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const cur = parseFloat(item.quantity) || 1;
+                              handleItemChange(index, 'quantity', cur + 1);
+                            }}
+                            className="w-9 h-9 flex items-center justify-center font-bold text-slate-600 hover:bg-slate-100 active:bg-slate-200 text-sm border-l border-slate-200"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">
+                          Rate (₹)
+                        </label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-2 text-xs font-bold text-slate-400">₹</span>
+                          <input
+                            type="number"
+                            step="any"
+                            value={item.unit_price}
+                            onChange={e => handleItemChange(index, 'unit_price', e.target.value)}
+                            className="w-full bg-white border border-slate-200 focus:ring-2 focus:ring-indigo-500 rounded-xl pl-6 pr-3 py-2 text-xs font-mono font-bold text-slate-900 shadow-2xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Bottom Row: GST Rate (if active) & Line Total */}
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-200/60">
+                      {invoice.apply_tax ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[10px] font-bold text-slate-500">GST:</span>
+                          <select
+                            value={item.tax_rate}
+                            onChange={e => handleItemChange(index, 'tax_rate', e.target.value)}
+                            className="bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px] font-bold text-slate-700 shadow-2xs"
+                          >
+                            <option value="0">0%</option>
+                            <option value="5">5%</option>
+                            <option value="12">12%</option>
+                            <option value="18">18%</option>
+                            <option value="28">28%</option>
+                          </select>
+                        </div>
+                      ) : (
+                        <span className="text-[10px] font-semibold text-slate-400">Cash Bill (0% GST)</span>
+                      )}
+
+                      <div className="text-right">
+                        <span className="text-[10px] text-slate-400 mr-1.5">Total:</span>
+                        <span className="font-mono font-black text-sm text-indigo-700">
+                          {formatCurrency(lineTotal)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop View (>= md): Full Detailed Items Table */}
+            <div className="hidden md:block overflow-x-auto rounded-xl border border-gray-200">
               <table className="w-full text-left text-xs">
                 <thead className="bg-gray-50 text-gray-600 uppercase text-[10px] font-bold border-b border-gray-200">
                   <tr>
@@ -586,6 +706,30 @@ export default function InvoiceForm() {
               </button>
             </div>
           </div>
+        </div>
+
+        {/* Sticky Mobile Checkout Bar (< md): positioned above bottom nav */}
+        <div className="md:hidden fixed bottom-16 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
+          <div>
+            <span className="text-[10px] uppercase font-bold text-slate-400 block">Total Due</span>
+            <div className="flex items-baseline gap-1">
+              <span className="text-lg font-black text-indigo-700">
+                {formatCurrency(calculations.grandTotal)}
+              </span>
+              <span className="text-[10px] text-slate-500 font-semibold">
+                ({items.length} {items.length === 1 ? 'item' : 'items'})
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-md shadow-indigo-600/30 flex items-center gap-1.5 transition-all"
+          >
+            <Printer className="w-4 h-4" />
+            <span>{saving ? 'Saving...' : 'Generate Bill'}</span>
+          </button>
         </div>
       </form>
     </div>

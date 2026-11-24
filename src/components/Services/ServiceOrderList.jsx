@@ -460,28 +460,35 @@ export default function ServiceOrderList() {
         </div>
       )}
 
-      {/* Simplified Add / Edit Modal (Only 5 Fields) */}
+      {/* Simplified Add / Edit Modal (Mobile Bottom Sheet & Desktop Dialog) */}
       {showModal && (
-        <div className="modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="modal-content max-w-lg" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-5 border-b border-gray-100">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4 overflow-y-auto" onClick={() => setShowModal(false)}>
+          <div 
+            className="w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col animate-in slide-in-from-bottom duration-200" 
+            onClick={e => e.stopPropagation()}
+          >
+            {/* Header with drag indicator for mobile */}
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
                   <Wrench className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-gray-900">
-                    {editingOrder ? 'Edit Customer Service' : 'New Customer Service'}
+                  <h3 className="text-base font-bold text-gray-900 leading-tight">
+                    {editingOrder ? 'Edit Service Job' : 'Add Customer Service'}
                   </h3>
-                  <p className="text-xs text-gray-500">Enter customer details, phone model, service details & status</p>
+                  <p className="text-[11px] text-gray-500">Quick 5-field mobile intake slip</p>
                 </div>
               </div>
-              <button onClick={() => setShowModal(false)} className="p-1 text-gray-400 hover:text-gray-600 rounded">
+              <button 
+                onClick={() => setShowModal(false)} 
+                className="p-1.5 text-gray-400 hover:text-gray-600 rounded-xl hover:bg-slate-100 transition-colors"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveJobCard} className="p-6 space-y-4">
+            <form onSubmit={handleSaveJobCard} className="p-4 sm:p-6 space-y-3.5 overflow-y-auto">
               {/* 1. Customer Name */}
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">

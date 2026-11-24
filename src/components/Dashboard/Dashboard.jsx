@@ -27,6 +27,7 @@ export default function Dashboard() {
   const [customers, setCustomers] = useState([]);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [timeFilter, setTimeFilter] = useState('today'); // 'today' | 'week' | 'month'
 
   useEffect(() => {
     loadData();
@@ -251,188 +252,175 @@ export default function Dashboard() {
     );
   }
 
+  const activePeriodData = mobileCounter[timeFilter] || mobileCounter.today;
+
   return (
-    <div className="space-y-6">
-      {/* Mobile Shop Daily, Weekly & Monthly Live Counter Widget */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
-              <Smartphone className="w-5 h-5" />
+    <div className="space-y-5">
+      {/* 1. Modern Finance Hero Card (Mobile & Desktop) */}
+      <div className="bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 rounded-2xl md:rounded-3xl p-5 md:p-6 text-white shadow-xl shadow-indigo-950/20 relative overflow-hidden">
+        {/* Subtle decorative glow */}
+        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+        
+        {/* Top Header: Shop name & Time Pill Selector */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 relative z-10">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs uppercase font-extrabold tracking-wider text-indigo-300">
+                {settings.company_name || 'Sai Ram Mobile Care'}
+              </span>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                Live Desk
+              </span>
             </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                <span>{settings.company_name || 'Sai Ram Mobile Care & Service Center'}</span>
-                <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200">
-                  Live Counter
-                </span>
-              </h3>
-              <p className="text-xs text-slate-500">
-                Service Repair Labor vs. Accessory Sales across Today, Week, and Month
-              </p>
-            </div>
+            <p className="text-slate-400 text-xs mt-0.5">Real-time collections & service turnover</p>
           </div>
-          <div className="flex items-center gap-2">
-            <Link
-              to="/invoices/new"
-              className="py-2 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-1.5 transition-all shadow-xs"
-            >
-              <Plus className="w-4 h-4" /> Create Bill (GST)
-            </Link>
-            <Link
-              to="/reports"
-              className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs flex items-center gap-1.5 transition-all"
-            >
-              <TrendingUp className="w-3.5 h-3.5" /> Full Reports
-            </Link>
+
+          {/* Time Selector Pills */}
+          <div className="flex items-center bg-white/10 p-1 rounded-xl backdrop-blur-md border border-white/10 self-start sm:self-auto">
+            {[
+              { id: 'today', label: 'Today' },
+              { id: 'week', label: 'This Week' },
+              { id: 'month', label: 'This Month' },
+            ].map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTimeFilter(tab.id)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                  timeFilter === tab.id
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* 3 Counter Pillars: Today (1 Day), This Week (Week-wise), This Month (Month-wise) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Today */}
-          <div className="bg-gradient-to-br from-blue-50/80 to-indigo-50/40 rounded-xl p-4 border border-blue-100/90 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-blue-900 uppercase tracking-wider flex items-center gap-1.5">
-                <span>📅</span> Today (1 Day)
-              </span>
-              <span className="bg-blue-600 text-white px-2 py-0.5 rounded-full font-bold text-[10px] shadow-xs">
-                {mobileCounter.today.count} {mobileCounter.today.count === 1 ? 'Bill' : 'Bills'}
-              </span>
+        {/* Big Revenue Display */}
+        <div className="mt-4 pt-3 border-t border-white/10 relative z-10">
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div>
+              <span className="text-slate-400 text-xs font-medium">Total Billed Collection</span>
+              <div className="flex items-baseline gap-2 mt-0.5">
+                <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white font-mono">
+                  {formatCurrency(activePeriodData.total)}
+                </h1>
+                <span className="px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 text-xs font-bold border border-indigo-400/20">
+                  {activePeriodData.count} {activePeriodData.count === 1 ? 'Bill' : 'Bills'}
+                </span>
+              </div>
             </div>
-            <p className="text-2xl font-black text-slate-900 tracking-tight">
-              {formatCurrency(mobileCounter.today.total)}
-            </p>
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-blue-100 text-xs">
-              <div className="bg-white/70 p-2 rounded-lg border border-blue-100/60">
-                <span className="text-blue-700 block text-[10px] font-semibold">🔧 Services:</span>
-                <strong className="text-slate-900 text-xs font-bold">{formatCurrency(mobileCounter.today.service)}</strong>
-              </div>
-              <div className="bg-white/70 p-2 rounded-lg border border-blue-100/60">
-                <span className="text-emerald-700 block text-[10px] font-semibold">📦 Products:</span>
-                <strong className="text-slate-900 text-xs font-bold">{formatCurrency(mobileCounter.today.product)}</strong>
-              </div>
+
+            {/* Quick Action Buttons */}
+            <div className="flex items-center gap-2 mt-2 sm:mt-0">
+              <Link
+                to="/invoices/new"
+                className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold text-xs flex items-center gap-1.5 transition-all shadow-md shadow-indigo-600/30"
+              >
+                <Plus className="w-4 h-4" />
+                <span>⚡ New Bill</span>
+              </Link>
+              <Link
+                to="/services"
+                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center gap-1.5 transition-all border border-white/10"
+              >
+                <Wrench className="w-3.5 h-3.5" />
+                <span>Service Bench</span>
+              </Link>
             </div>
           </div>
 
-          {/* This Week */}
-          <div className="bg-gradient-to-br from-indigo-50/80 to-purple-50/40 rounded-xl p-4 border border-indigo-100/90 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
-                <span>📊</span> This Week
-              </span>
-              <span className="bg-indigo-600 text-white px-2 py-0.5 rounded-full font-bold text-[10px] shadow-xs">
-                {mobileCounter.week.count} {mobileCounter.week.count === 1 ? 'Bill' : 'Bills'}
-              </span>
+          {/* Breakdown Chips: Service vs Products */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-4">
+            <div className="bg-white/5 backdrop-blur-xs p-3 rounded-xl border border-white/10">
+              <span className="text-indigo-300 block text-[11px] font-bold">🔧 Service Repair Labor</span>
+              <p className="text-white font-mono font-bold text-sm mt-0.5">
+                {formatCurrency(activePeriodData.service)}
+              </p>
             </div>
-            <p className="text-2xl font-black text-slate-900 tracking-tight">
-              {formatCurrency(mobileCounter.week.total)}
-            </p>
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-indigo-100 text-xs">
-              <div className="bg-white/70 p-2 rounded-lg border border-indigo-100/60">
-                <span className="text-indigo-700 block text-[10px] font-semibold">🔧 Services:</span>
-                <strong className="text-slate-900 text-xs font-bold">{formatCurrency(mobileCounter.week.service)}</strong>
-              </div>
-              <div className="bg-white/70 p-2 rounded-lg border border-indigo-100/60">
-                <span className="text-emerald-700 block text-[10px] font-semibold">📦 Products:</span>
-                <strong className="text-slate-900 text-xs font-bold">{formatCurrency(mobileCounter.week.product)}</strong>
-              </div>
+            <div className="bg-white/5 backdrop-blur-xs p-3 rounded-xl border border-white/10">
+              <span className="text-emerald-300 block text-[11px] font-bold">📦 Accessories & Parts</span>
+              <p className="text-white font-mono font-bold text-sm mt-0.5">
+                {formatCurrency(activePeriodData.product)}
+              </p>
             </div>
-          </div>
-
-          {/* This Month */}
-          <div className="bg-gradient-to-br from-emerald-50/80 to-teal-50/40 rounded-xl p-4 border border-emerald-100/90 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
-                <span>🗓️</span> This Month
-              </span>
-              <span className="bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold text-[10px] shadow-xs">
-                {mobileCounter.month.count} {mobileCounter.month.count === 1 ? 'Bill' : 'Bills'}
-              </span>
-            </div>
-            <p className="text-2xl font-black text-slate-900 tracking-tight">
-              {formatCurrency(mobileCounter.month.total)}
-            </p>
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-emerald-100 text-xs">
-              <div className="bg-white/70 p-2 rounded-lg border border-emerald-100/60">
-                <span className="text-blue-700 block text-[10px] font-semibold">🔧 Services:</span>
-                <strong className="text-slate-900 text-xs font-bold">{formatCurrency(mobileCounter.month.service)}</strong>
-              </div>
-              <div className="bg-white/70 p-2 rounded-lg border border-emerald-100/60">
-                <span className="text-emerald-700 block text-[10px] font-semibold">📦 Products:</span>
-                <strong className="text-slate-900 text-xs font-bold">{formatCurrency(mobileCounter.month.product)}</strong>
-              </div>
+            <div className="col-span-2 sm:col-span-1 bg-white/5 backdrop-blur-xs p-3 rounded-xl border border-white/10 flex items-center justify-between sm:block">
+              <span className="text-slate-300 block text-[11px] font-bold">👥 Customers Handled</span>
+              <p className="text-white font-mono font-bold text-sm mt-0.5">
+                {customers.length} Registered
+              </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 3 Service Bench Status Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* 2. Fast Mobile Quick Action Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Link
-          to="/services"
-          className="bg-white p-4 rounded-2xl border border-amber-200/90 hover:border-amber-300 hover:shadow-md transition-all flex items-center justify-between group"
+          to="/invoices/new"
+          className="p-3.5 bg-white hover:bg-indigo-50/50 rounded-2xl border border-slate-200/90 shadow-2xs hover:border-indigo-300 transition-all group flex items-center gap-3"
         >
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
-              <Clock className="w-6 h-6 animate-pulse" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-amber-900 uppercase tracking-wider">Currently Working</p>
-              <p className="text-2xl font-black text-slate-900">
-                {invoices.filter(i => {
-                  const s = (i.repair_status || '').toLowerCase();
-                  return s.includes('working') || s.includes('pending') || s.includes('service') || s.includes('received');
-                }).length} <span className="text-xs font-semibold text-slate-500">Phones</span>
-              </p>
-            </div>
+          <div className="w-10 h-10 rounded-xl bg-indigo-50 group-hover:bg-indigo-600 text-indigo-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <Plus className="w-5 h-5" />
           </div>
-          <span className="text-xs font-bold text-amber-700 group-hover:translate-x-1 transition-transform flex items-center gap-1">
-            Service Bench →
-          </span>
+          <div>
+            <p className="text-xs font-bold text-slate-900 leading-tight">Create Bill</p>
+            <p className="text-[10px] text-slate-500">GST / Cash POS</p>
+          </div>
         </Link>
 
         <Link
           to="/services"
-          className="bg-white p-4 rounded-2xl border border-emerald-200/90 hover:border-emerald-300 hover:shadow-md transition-all flex items-center justify-between group"
+          className="p-3.5 bg-white hover:bg-amber-50/50 rounded-2xl border border-slate-200/90 shadow-2xs hover:border-amber-300 transition-all group flex items-center gap-3"
         >
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-emerald-900 uppercase tracking-wider">Finished & Ready</p>
-              <p className="text-2xl font-black text-slate-900">
-                {invoices.filter(i => {
-                  const s = (i.repair_status || '').toLowerCase();
-                  return s.includes('ready') || s.includes('finished') || s.includes('repaired');
-                }).length} <span className="text-xs font-semibold text-slate-500">Phones</span>
-              </p>
-            </div>
+          <div className="w-10 h-10 rounded-xl bg-amber-50 group-hover:bg-amber-600 text-amber-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <Wrench className="w-5 h-5" />
           </div>
-          <span className="text-xs font-bold text-emerald-700 group-hover:translate-x-1 transition-transform flex items-center gap-1">
-            Ready to Deliver →
-          </span>
+          <div>
+            <p className="text-xs font-bold text-slate-900 leading-tight">In Repairs</p>
+            <p className="text-[10px] text-amber-700 font-bold">
+              {invoices.filter(i => {
+                const s = (i.repair_status || '').toLowerCase();
+                return s.includes('working') || s.includes('pending') || s.includes('service') || s.includes('received');
+              }).length} Phones Active
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          to="/services"
+          className="p-3.5 bg-white hover:bg-emerald-50/50 rounded-2xl border border-slate-200/90 shadow-2xs hover:border-emerald-300 transition-all group flex items-center gap-3"
+        >
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 group-hover:bg-emerald-600 text-emerald-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <CheckCircle2 className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-bold text-slate-900 leading-tight">Ready to Handover</p>
+            <p className="text-[10px] text-emerald-700 font-bold">
+              {invoices.filter(i => {
+                const s = (i.repair_status || '').toLowerCase();
+                return s.includes('ready') || s.includes('finished') || s.includes('repaired');
+              }).length} Phones Ready
+            </p>
+          </div>
         </Link>
 
         <Link
           to="/history"
-          className="bg-white p-4 rounded-2xl border border-blue-200/90 hover:border-blue-300 hover:shadow-md transition-all flex items-center justify-between group"
+          className="p-3.5 bg-white hover:bg-blue-50/50 rounded-2xl border border-slate-200/90 shadow-2xs hover:border-blue-300 transition-all group flex items-center gap-3"
         >
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
-              <Smartphone className="w-6 h-6" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-blue-900 uppercase tracking-wider">Delivered & Handed Over</p>
-              <p className="text-2xl font-black text-slate-900">
-                {invoices.filter(i => (i.repair_status || '').toLowerCase().includes('delivered')).length} <span className="text-xs font-semibold text-slate-500">Total</span>
-              </p>
-            </div>
+          <div className="w-10 h-10 rounded-xl bg-blue-50 group-hover:bg-blue-600 text-blue-600 group-hover:text-white flex items-center justify-center transition-colors">
+            <Smartphone className="w-5 h-5" />
           </div>
-          <span className="text-xs font-bold text-blue-700 group-hover:translate-x-1 transition-transform flex items-center gap-1">
-            History Records →
-          </span>
+          <div>
+            <p className="text-xs font-bold text-slate-900 leading-tight">Delivered Phones</p>
+            <p className="text-[10px] text-blue-700 font-bold">
+              {invoices.filter(i => (i.repair_status || '').toLowerCase().includes('delivered')).length} Finished
+            </p>
+          </div>
         </Link>
       </div>
 
@@ -447,104 +435,181 @@ export default function Dashboard() {
             <p className="text-xs text-slate-500 mt-0.5">Quick access to latest phone repairs and bills</p>
           </div>
           <Link to="/history" className="btn-secondary py-1.5 px-3 text-xs font-bold">
-            View Full History →
+            View All →
           </Link>
         </div>
 
         {invoices.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
-                <tr>
-                  <th className="py-3 px-4">Bill #</th>
-                  <th className="py-3 px-4">Customer & Phone</th>
-                  <th className="py-3 px-4">Device & Problem</th>
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Total Amount</th>
-                  <th className="py-3 px-4">Repair Status</th>
-                  <th className="py-3 px-4 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {invoices.slice(0, 8).map(invoice => {
-                  const rStatus = invoice.repair_status || 'Delivered to Customer';
-                  const isWorking = rStatus.includes('Working') || rStatus.includes('Pending') || rStatus.includes('Service');
-                  const isReady = rStatus.includes('Ready') || rStatus.includes('Finished') || rStatus.includes('Repaired');
+          <div>
+            {/* Mobile View (< md): High Density Phone Repair & Billing Cards */}
+            <div className="block md:hidden divide-y divide-slate-100">
+              {invoices.slice(0, 8).map(invoice => {
+                const rStatus = invoice.repair_status || 'Delivered to Customer';
+                const isWorking = rStatus.includes('Working') || rStatus.includes('Pending') || rStatus.includes('Service');
+                const isReady = rStatus.includes('Ready') || rStatus.includes('Finished') || rStatus.includes('Repaired');
 
-                  return (
-                    <tr key={invoice.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3 px-4">
-                        <Link to={`/invoices/view/${invoice.id}`} className="font-bold text-blue-600 hover:text-blue-800 font-mono text-sm">
+                return (
+                  <div key={invoice.id} className="p-4 hover:bg-slate-50/60 transition-colors space-y-2.5">
+                    {/* Top Row: Bill #, Status badge, Date */}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Link to={`/invoices/view/${invoice.id}`} className="font-mono font-bold text-xs text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
                           {invoice.invoice_number}
                         </Link>
-                        <span className={`block text-[10px] font-semibold ${
-                          invoice.status === 'paid' ? 'text-emerald-600' : 'text-amber-600'
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                          isWorking
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : isReady
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-200'
                         }`}>
-                          ● {invoice.status === 'paid' ? 'Paid' : 'Payment Due'}
+                          {isWorking ? '🟡 In Repair' : isReady ? '🟢 Ready' : 'Delivered'}
                         </span>
-                      </td>
+                      </div>
+                      <span className="text-[11px] text-slate-400 font-medium">
+                        {invoice.invoice_date || ''}
+                      </span>
+                    </div>
 
-                      <td className="py-3 px-4">
-                        <p className="font-bold text-slate-900 text-sm">{invoice.customer_name || 'Walk-in'}</p>
+                    {/* Middle Row: Customer Name & Phone Model */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-slate-900 text-sm">{invoice.customer_name || 'Walk-in Customer'}</p>
                         {invoice.customer_phone && (
-                          <p className="text-[11px] text-slate-500 font-mono flex items-center gap-1">
-                            <span>📞</span> {invoice.customer_phone}
+                          <p className="text-[11px] text-slate-500 font-mono">📞 {invoice.customer_phone}</p>
+                        )}
+                        {invoice.device_model && (
+                          <p className="text-xs text-indigo-950 font-semibold mt-0.5 flex items-center gap-1">
+                            <span>📱</span> {invoice.device_model}
                           </p>
                         )}
-                      </td>
+                      </div>
 
-                      <td className="py-3 px-4">
-                        {invoice.device_model ? (
-                          <div>
-                            <p className="font-bold text-slate-800">📱 {invoice.device_model}</p>
-                            {invoice.issue_reported && (
-                              <p className="text-[11px] text-slate-500 truncate max-w-[220px]" title={invoice.issue_reported}>
-                                {invoice.issue_reported}
-                              </p>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-slate-500 font-medium">📦 Device / Accessory Sale</span>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4 text-slate-600 font-medium">
-                        <p>{invoice.invoice_date || '—'}</p>
-                        <p className="text-[10px] text-slate-400">{invoice.intake_time || ''}</p>
-                      </td>
-
-                      <td className="py-3 px-4">
-                        <p className="font-black text-slate-900 text-sm">{formatCurrency(invoice.total)}</p>
-                        {parseFloat(invoice.advance_paid) > 0 && (
-                          <p className="text-[10px] text-emerald-600 font-semibold">Adv: {formatCurrency(invoice.advance_paid)}</p>
-                        )}
-                      </td>
-
-                      <td className="py-3 px-4">
-                        <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold border ${
-                          isWorking
-                            ? 'bg-amber-50 text-amber-800 border-amber-300'
-                            : isReady
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                            : 'bg-blue-50 text-blue-800 border-blue-200'
+                      {/* Right: Bill Amount */}
+                      <div className="text-right">
+                        <p className="font-mono font-black text-slate-900 text-base">
+                          {formatCurrency(invoice.total)}
+                        </p>
+                        <span className={`inline-block text-[10px] font-bold ${
+                          invoice.status === 'paid' ? 'text-emerald-600' : 'text-amber-600'
                         }`}>
-                          {isWorking ? '🟡 Working' : isReady ? '🟢 Ready for Pickup' : '🔵 Delivered'}
+                          {invoice.status === 'paid' ? '● Paid' : '● Due'}
                         </span>
-                      </td>
+                      </div>
+                    </div>
 
-                      <td className="py-3 px-4 text-right">
-                        <Link
-                          to={`/invoices/view/${invoice.id}`}
-                          className="py-1 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs inline-flex items-center gap-1 transition-colors"
-                        >
-                          View Bill →
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                    {/* Bottom Action Strip */}
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                      <span className="text-[10px] text-slate-400 truncate max-w-[180px]">
+                        {invoice.issue_reported || 'Bill / General Service'}
+                      </span>
+                      <Link
+                        to={`/invoices/view/${invoice.id}`}
+                        className="py-1 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs inline-flex items-center gap-1 transition-colors"
+                      >
+                        View Bill →
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop View (>= md): Full Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
+                  <tr>
+                    <th className="py-3 px-4">Bill #</th>
+                    <th className="py-3 px-4">Customer & Phone</th>
+                    <th className="py-3 px-4">Device & Problem</th>
+                    <th className="py-3 px-4">Date</th>
+                    <th className="py-3 px-4">Total Amount</th>
+                    <th className="py-3 px-4">Repair Status</th>
+                    <th className="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {invoices.slice(0, 8).map(invoice => {
+                    const rStatus = invoice.repair_status || 'Delivered to Customer';
+                    const isWorking = rStatus.includes('Working') || rStatus.includes('Pending') || rStatus.includes('Service');
+                    const isReady = rStatus.includes('Ready') || rStatus.includes('Finished') || rStatus.includes('Repaired');
+
+                    return (
+                      <tr key={invoice.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3 px-4">
+                          <Link to={`/invoices/view/${invoice.id}`} className="font-bold text-blue-600 hover:text-blue-800 font-mono text-sm">
+                            {invoice.invoice_number}
+                          </Link>
+                          <span className={`block text-[10px] font-semibold ${
+                            invoice.status === 'paid' ? 'text-emerald-600' : 'text-amber-600'
+                          }`}>
+                            ● {invoice.status === 'paid' ? 'Paid' : 'Payment Due'}
+                          </span>
+                        </td>
+
+                        <td className="py-3 px-4">
+                          <p className="font-bold text-slate-900 text-sm">{invoice.customer_name || 'Walk-in'}</p>
+                          {invoice.customer_phone && (
+                            <p className="text-[11px] text-slate-500 font-mono flex items-center gap-1">
+                              <span>📞</span> {invoice.customer_phone}
+                            </p>
+                          )}
+                        </td>
+
+                        <td className="py-3 px-4">
+                          {invoice.device_model ? (
+                            <div>
+                              <p className="font-bold text-slate-800">📱 {invoice.device_model}</p>
+                              {invoice.issue_reported && (
+                                <p className="text-[11px] text-slate-500 truncate max-w-[220px]" title={invoice.issue_reported}>
+                                  {invoice.issue_reported}
+                                </p>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-slate-500 font-medium">📦 Device / Accessory Sale</span>
+                          )}
+                        </td>
+
+                        <td className="py-3 px-4 text-slate-600 font-medium">
+                          <p>{invoice.invoice_date || '—'}</p>
+                          <p className="text-[10px] text-slate-400">{invoice.intake_time || ''}</p>
+                        </td>
+
+                        <td className="py-3 px-4">
+                          <p className="font-black text-slate-900 text-sm">{formatCurrency(invoice.total)}</p>
+                          {parseFloat(invoice.advance_paid) > 0 && (
+                            <p className="text-[10px] text-emerald-600 font-semibold">Adv: {formatCurrency(invoice.advance_paid)}</p>
+                          )}
+                        </td>
+
+                        <td className="py-3 px-4">
+                          <span className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                            isWorking
+                              ? 'bg-amber-50 text-amber-800 border-amber-300'
+                              : isReady
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                              : 'bg-blue-50 text-blue-800 border-blue-200'
+                          }`}>
+                            {isWorking ? '🟡 Working' : isReady ? '🟢 Ready for Pickup' : '🔵 Delivered'}
+                          </span>
+                        </td>
+
+                        <td className="py-3 px-4 text-right">
+                          <Link
+                            to={`/invoices/view/${invoice.id}`}
+                            className="py-1 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs inline-flex items-center gap-1 transition-colors"
+                          >
+                            View Bill →
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         ) : (
           <div className="text-center py-12">
