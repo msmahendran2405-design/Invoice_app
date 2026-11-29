@@ -105,6 +105,7 @@ export default function InvoicePreview() {
 
   if (!invoice) return null;
 
+  const hasDeviceDetails = Boolean(invoice.device_model || invoice.imei_serial);
   const effectiveTotal = parseFloat(invoice.total || invoice.grand_total || invoice.subtotal || invoice.estimated_cost || 0);
   const effectiveSubtotal = parseFloat(invoice.subtotal || invoice.taxable_amount || (effectiveTotal - (parseFloat(invoice.tax_amount || invoice.total_tax) || 0)) || 0);
   const totalTax = parseFloat(invoice.tax_amount || invoice.total_tax) || 0;

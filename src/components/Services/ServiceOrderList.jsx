@@ -436,13 +436,23 @@ export default function ServiceOrderList() {
                       </span>
                     )}
 
-                    <Link
-                      to={`/invoices/new?from_service=${order.id}`}
-                      className="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-bold text-xs flex items-center gap-1 border border-slate-200 transition-colors"
-                      title="Generate Bill"
-                    >
-                      <FileText className="w-3.5 h-3.5" /> Bill
-                    </Link>
+                    {isDelivered || order.status === 'paid' ? (
+                      <Link
+                        to={`/invoices/view/${order.id}`}
+                        className="py-1.5 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs flex items-center gap-1 border border-emerald-200 transition-colors"
+                        title="View Bill"
+                      >
+                        <FileText className="w-3.5 h-3.5" /> View Bill
+                      </Link>
+                    ) : (
+                      <Link
+                        to={`/invoices/new?from_service=${order.id}`}
+                        className="py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 font-bold text-xs flex items-center gap-1 border border-slate-200 transition-colors"
+                        title="Generate Bill"
+                      >
+                        <FileText className="w-3.5 h-3.5" /> Bill
+                      </Link>
+                    )}
                   </div>
 
                   <div className="flex items-center gap-1">

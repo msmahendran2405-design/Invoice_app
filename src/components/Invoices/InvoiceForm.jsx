@@ -229,10 +229,20 @@ export default function InvoiceForm() {
         updated_at: now,
       };
 
+      const searchParams = new URLSearchParams(window.location.search);
+      const fromServiceId = searchParams.get('from_service');
+
       let savedId;
       if (isEdit) {
         await db.updateRow(SHEET_NAMES.INVOICES, id, invoiceData);
         savedId = id;
+      } else if (fromServiceId) {
+        // Upgrade existing Service Job into the Tax Invoice directly to eliminate duplicates!
+        invoiceData.invoice_number = nextInvNum;
+        invoiceData.status = 'paid';
+        invoiceData.repair_status = 'Delivered';
+        await db.updateRow(SHEET_NAMES.INVOICES, fromServiceId, invoiceData);
+        savedId = fromServiceId;
       } else {
         invoiceData.invoice_number = nextInvNum;
         invoiceData.created_at = now;
