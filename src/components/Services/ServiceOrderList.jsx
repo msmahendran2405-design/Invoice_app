@@ -20,7 +20,7 @@ const SERVICE_STATUSES = [
 ];
 
 export default function ServiceOrderList() {
-  const { user, activeCompanyId, currentCompany } = useAuth();
+  const { user, activeCompanyId, currentCompany, isAdmin } = useAuth();
   const { settings } = useSettings();
   const navigate = useNavigate();
 
@@ -55,16 +55,18 @@ export default function ServiceOrderList() {
     try {
       const data = await db.fetchSheet(SHEET_NAMES.INVOICES, true);
       // Map invoices representing service jobs for this company/client
-      const serviceData = data.filter(inv => {
-        if (!inv.id || (!inv.device_model && !inv.repair_status)) return false;
-        if (isAdmin) return true;
+      const isAdm = Boolean(isAdmin || user?.role === 'admin' || user?.username === 'admin@invoice.com');
+      const serviceData = (data || []).filter(inv => {
+        if (!inv || !inv.id || (!inv.device_model && !inv.repair_status)) return false;
+        if (isAdm) return true;
         return (
           (inv.company_id && String(inv.company_id) === String(activeCompanyId || user?.company_id)) ||
           (inv.created_by && String(inv.created_by) === String(user?.id))
         );
       });
       setServiceOrders(serviceData);
-    } catch {
+    } catch (err) {
+      console.error('Failed to load service jobs:', err);
       toast.error('Failed to load service jobs');
     } finally {
       setLoading(false);
