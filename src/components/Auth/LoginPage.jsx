@@ -136,7 +136,7 @@ export default function LoginPage() {
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => { setUsername('admin@invoice.com'); setPassword('mahendran@123'); }}
+                onClick={() => { setUsername('admin@invoice.com'); setPassword('admin@123'); }}
                 className="py-2.5 px-3 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl text-xs font-medium text-left transition-all border border-blue-200 group"
               >
                 <div className="flex items-center justify-between">

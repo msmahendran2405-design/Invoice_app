@@ -51,7 +51,7 @@ const DEFAULT_SEED_DATA = {
       id: '1',
       company_id: '1',
       username: 'admin@invoice.com',
-      password: 'mahendran@123',
+      password: 'admin@123',
       role: 'admin',
       full_name: 'Mahendran (Admin & Owner)',
       email: 'admin@invoice.com',

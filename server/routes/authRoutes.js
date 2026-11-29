@@ -41,7 +41,7 @@ router.post('/login', async (req, res) => {
 
     // Verify password (plain text match or simple hash check)
     const validPlain = user.password && user.password === cleanPassword;
-    const isDefaultAdmin = (cleanUsername === 'admin@invoice.com' || cleanUsername === 'admin') && cleanPassword === 'mahendran@123';
+    const isDefaultAdmin = (cleanUsername === 'admin@invoice.com' || cleanUsername === 'admin') && cleanPassword === 'admin@123';
     const isDefaultClient = cleanUsername === 'client1' && cleanPassword === 'client123';
 
     if (!validPlain && !isDefaultAdmin && !isDefaultClient) {

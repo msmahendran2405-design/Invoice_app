@@ -87,8 +87,8 @@ class AuthService {
         );
         if (user) {
           const defaultPasswords = {
-            'admin@invoice.com': 'mahendran@123',
-            admin: 'mahendran@123',
+            'admin@invoice.com': 'admin@123',
+            admin: 'admin@123',
             client1: 'client123',
           };
           if (
