@@ -124,44 +124,6 @@ export default function LoginPage() {
               )}
             </button>
           </form>
-
-          {/* 2-Role Login Selection / Quick Fill */}
-          <div className="mt-6 pt-5 border-t border-gray-100">
-            <div className="flex items-center justify-between mb-2.5">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Quick Login Options</p>
-              <span className="text-[10px] font-medium text-primary-600 bg-primary-50 px-2 py-0.5 rounded-full border border-primary-100">
-                2 Roles: Admin & Client
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => { setUsername('admin@invoice.com'); setPassword('admin@123'); }}
-                className="py-2.5 px-3 bg-blue-50 hover:bg-blue-100 text-blue-800 rounded-xl text-xs font-medium text-left transition-all border border-blue-200 group"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold flex items-center gap-1.5">👑 Admin</span>
-                  <span className="text-[10px] text-blue-600 bg-white px-1.5 py-0.5 rounded border border-blue-100 font-mono truncate max-w-[90px]">admin@invoice.com</span>
-                </div>
-                <p className="text-[10px] text-blue-600/80 mt-1">Full control, DB & Clients</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => { setUsername('client1'); setPassword('client123'); }}
-                className="py-2.5 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-xl text-xs font-medium text-left transition-all border border-emerald-200 group"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold flex items-center gap-1.5">👤 Client</span>
-                  <span className="text-[10px] text-emerald-600 bg-white px-1.5 py-0.5 rounded border border-emerald-100 font-mono">client1</span>
-                </div>
-                <p className="text-[10px] text-emerald-600/80 mt-1">Billing & Service only</p>
-              </button>
-            </div>
-            <p className="text-[11px] text-gray-400 text-center mt-3">
-              Admin creates and manages all client login credentials. Clients cannot edit master database or company setup.
-            </p>
-          </div>
         </div>
 
         {/* Footer */}
