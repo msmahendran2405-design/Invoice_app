@@ -94,12 +94,27 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // Verify password (plain text match or simple hash check)
+    // Helper to calculate simpleHash
+    const computeSimpleHash = (str) => {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        const char = str.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+      }
+      return 'hash_' + Math.abs(hash).toString(36);
+    };
+
+    const inputHash = computeSimpleHash(cleanPassword);
+
+    // Verify password: check plain text password or hashed password
     const validPlain = user.password && user.password === cleanPassword;
+    const validHash = user.password_hash && (user.password_hash === inputHash || user.password_hash === cleanPassword);
+    const validPassMatchesHash = user.password && user.password === inputHash;
     const isDefaultAdmin = (cleanUsername === 'admin@invoice.com' || cleanUsername === 'admin') && cleanPassword === 'admin@123';
     const isDefaultClient = cleanUsername === 'client1' && cleanPassword === 'client123';
 
-    if (!validPlain && !isDefaultAdmin && !isDefaultClient) {
+    if (!validPlain && !validHash && !validPassMatchesHash && !isDefaultAdmin && !isDefaultClient) {
       return res.status(401).json({
         success: false,
         error: 'Invalid username or password.',

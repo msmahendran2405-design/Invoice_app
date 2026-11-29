@@ -131,6 +131,7 @@ class AuthService {
     
     const newUser = {
       username: userData.username,
+      password: userData.password,
       password_hash: this.simpleHash(userData.password),
       role: userData.role || 'client',
       full_name: userData.full_name || userData.username,
@@ -157,8 +158,8 @@ class AuthService {
     const updateData = { ...userData, updated_at: new Date().toISOString() };
     
     if (userData.password) {
+      updateData.password = userData.password;
       updateData.password_hash = this.simpleHash(userData.password);
-      delete updateData.password;
     }
 
     return await db.updateRow(SHEET_NAMES.USERS, id, updateData);
