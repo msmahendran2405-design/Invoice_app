@@ -71,11 +71,11 @@ export default function InvoiceForm() {
             customer_phone: sOrder.customer_phone || '',
             device_model: sOrder.device_model || '',
           }));
-          const serviceCharge = parseFloat(sOrder.estimated_cost || sOrder.total || 350);
+          const serviceCharge = parseFloat(sOrder.grand_total || sOrder.total || sOrder.subtotal || sOrder.estimated_cost || 350);
           setItems([
             {
               id: 1,
-              description: `${sOrder.device_model || 'Handset'} - ${sOrder.issue_reported || 'Service & Repair'}`,
+              description: `${sOrder.device_model || 'Handset'} - ${sOrder.notes || sOrder.issue_reported || 'Service & Repair'}`,
               quantity: 1,
               unit_price: serviceCharge,
               tax_rate: 18,
@@ -217,9 +217,15 @@ export default function InvoiceForm() {
         invoice_date: invoice.invoice_date,
         payment_mode: invoice.payment_mode,
         subtotal: String(calculations.subtotal),
+        taxable_amount: String(calculations.subtotal),
         tax_amount: String(calculations.totalTax),
+        total_tax: String(calculations.totalTax),
         total: String(calculations.grandTotal),
-        status: invoice.status,
+        grand_total: String(calculations.grandTotal),
+        amount_paid: String(calculations.grandTotal),
+        balance_due: '0',
+        payment_status: 'paid',
+        status: invoice.status || 'paid',
         updated_at: now,
       };
 
@@ -237,13 +243,22 @@ export default function InvoiceForm() {
 
       // Save line items
       for (const it of items) {
+        const itemQty = String(it.quantity || 1);
+        const itemPrice = String(it.unit_price || 0);
+        const itemTax = String(invoice.apply_tax ? it.tax_rate : 0);
+        const itemAmt = String((parseFloat(it.quantity) || 1) * (parseFloat(it.unit_price) || 0));
+        const itemDesc = it.description || 'Service / Product';
+
         await db.appendRow(SHEET_NAMES.INVOICE_ITEMS, {
           invoice_id: savedId,
-          product_name: it.description || 'Service / Product',
-          quantity: String(it.quantity || 1),
-          unit_price: String(it.unit_price || 0),
-          tax_rate: String(invoice.apply_tax ? it.tax_rate : 0),
-          amount: String((parseFloat(it.quantity) || 1) * (parseFloat(it.unit_price) || 0)),
+          description: itemDesc,
+          product_name: itemDesc,
+          quantity: itemQty,
+          unit_price: itemPrice,
+          tax_rate: itemTax,
+          gst_rate: itemTax,
+          amount: itemAmt,
+          total_amount: itemAmt,
         });
       }
 

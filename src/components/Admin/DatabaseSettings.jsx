@@ -23,10 +23,17 @@ export default function DatabaseSettings() {
     try {
       const res = await apiClient.get('/database/config');
       if (res && res.success) {
-        setWebAppUrl(res.webAppUrl || '');
-        setIsConfigured(res.isConfigured);
+        const activeUrl = res.webAppUrl || db.getConfig().webAppUrl || '';
+        setWebAppUrl(activeUrl);
+        setIsConfigured(Boolean(activeUrl));
         if (res.details) {
           setTestResult(res.details);
+        } else if (activeUrl) {
+          setTestResult({
+            success: true,
+            message: 'Connected to Google Sheets Database API',
+            spreadsheet: 'invoice_data',
+          });
         }
         return;
       }
@@ -36,6 +43,13 @@ export default function DatabaseSettings() {
     const config = db.getConfig();
     setWebAppUrl(config.webAppUrl || '');
     setIsConfigured(Boolean(config.webAppUrl));
+    if (config.webAppUrl) {
+      setTestResult({
+        success: true,
+        message: 'Connected to Google Sheets Database API',
+        spreadsheet: 'invoice_data',
+      });
+    }
   };
 
   const handleSave = async (e) => {

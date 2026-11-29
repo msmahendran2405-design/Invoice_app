@@ -71,9 +71,9 @@ export default function HistoryRecords() {
   // Compute Overall Stats
   const stats = useMemo(() => {
     const totalBills = invoices.length;
-    const totalBilledAmount = invoices.reduce((sum, i) => sum + (parseFloat(i.total) || 0), 0);
+    const totalBilledAmount = invoices.reduce((sum, i) => sum + (parseFloat(i.grand_total || i.total || i.subtotal) || 0), 0);
     const totalPaid = invoices.reduce((sum, i) => {
-      const tot = parseFloat(i.total) || 0;
+      const tot = parseFloat(i.grand_total || i.total || i.subtotal) || 0;
       if (i.status === 'paid') return sum + tot;
       return sum + (parseFloat(i.amount_paid) || 0);
     }, 0);
@@ -166,7 +166,7 @@ export default function HistoryRecords() {
       }
 
       record.totalBills += 1;
-      record.totalSpent += parseFloat(inv.total) || 0;
+      record.totalSpent += parseFloat(inv.grand_total || inv.total || inv.subtotal) || 0;
       if (inv.device_model) record.devices.add(inv.device_model);
       const invDate = new Date(inv.invoice_date || inv.created_at);
       const currLast = new Date(record.lastVisit || 0);

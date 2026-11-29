@@ -5,10 +5,9 @@ const googleSheetService = require('../services/googleSheetService');
 const { authenticateJWT, requireAdmin } = require('../middleware/auth');
 
 /**
- * All routes here require Admin JWT authentication
+ * All routes require JWT authentication; modifying config requires Admin
  */
 router.use(authenticateJWT);
-router.use(requireAdmin);
 
 /**
  * GET /api/database/config
@@ -34,9 +33,9 @@ router.get('/config', async (req, res) => {
 
 /**
  * POST /api/database/config
- * Save new Google Sheet Web App URL
+ * Save new Google Sheet Web App URL (Admin only)
  */
-router.post('/config', async (req, res) => {
+router.post('/config', requireAdmin, async (req, res) => {
   try {
     const { webAppUrl } = req.body;
     const cleanUrl = String(webAppUrl || '').trim();

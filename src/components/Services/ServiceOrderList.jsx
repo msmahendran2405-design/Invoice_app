@@ -118,8 +118,11 @@ export default function ServiceOrderList() {
           customer_phone: form.customer_phone.trim(),
           device_model: form.device_model.trim(),
           issue_reported: form.service_details.trim(),
+          notes: form.service_details.trim(),
           repair_status: form.status,
           estimated_cost: String(estCost),
+          subtotal: String(estCost),
+          grand_total: String(estCost),
           total: String(estCost),
           updated_at: now,
         });
@@ -135,8 +138,11 @@ export default function ServiceOrderList() {
           customer_phone: form.customer_phone.trim(),
           device_model: form.device_model.trim(),
           issue_reported: form.service_details.trim(),
+          notes: form.service_details.trim(),
           repair_status: form.status,
           estimated_cost: String(estCost),
+          subtotal: String(estCost),
+          grand_total: String(estCost),
           total: String(estCost),
           invoice_date: now.split('T')[0],
           status: 'pending',
@@ -400,7 +406,7 @@ export default function ServiceOrderList() {
                   <div className="mt-3">
                     <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Service Details:</p>
                     <p className="text-xs text-slate-800 mt-0.5 font-medium bg-amber-50/50 p-2 rounded-lg border border-amber-100/70">
-                      {order.issue_reported || 'General Service & Repair'}
+                      {order.issue_reported || order.notes || 'General Service & Repair'}
                     </p>
                   </div>
 
@@ -408,7 +414,7 @@ export default function ServiceOrderList() {
                   <div className="mt-3 flex items-center justify-between text-xs pt-2 border-t border-slate-100">
                     <span className="text-[11px] text-slate-500 font-medium">Service Charge:</span>
                     <strong className="text-sm font-bold text-indigo-700">
-                      {formatCurrency(order.estimated_cost || order.total || 0)}
+                      {formatCurrency(order.grand_total || order.total || order.subtotal || order.estimated_cost || 0)}
                     </strong>
                   </div>
                 </div>

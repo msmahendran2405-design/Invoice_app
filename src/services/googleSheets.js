@@ -10,14 +10,60 @@
 const SHEETS_CONFIG_KEY = 'google_sheets_config';
 import apiClient from './apiClient';
 
+const DEFAULT_WEBAPP_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_GOOGLE_SHEET_WEBAPP_URL)
+  || 'https://script.google.com/macros/s/AKfycbyKCDrBMc5j9_0QyEe1OIsLOYqZHEEXW4mliUWrOcogc449R0--h9OrpWqLbWT-Qy00jg/exec';
+
 // Default configuration
 const DEFAULT_CONFIG = {
-  webAppUrl: '',
+  webAppUrl: DEFAULT_WEBAPP_URL,
   spreadsheetId: '',
   apiKey: '',
-  syncMode: 'auto', // 'webapp', 'api', 'local'
-  isConfigured: false,
+  syncMode: 'webapp',
+  isConfigured: true,
 };
+
+function normalizeRow(sheetName, item) {
+  if (!item || typeof item !== 'object') return item;
+  if (sheetName === SHEET_NAMES.INVOICES) {
+    const total = String(item.grand_total || item.total || item.subtotal || item.estimated_cost || '0');
+    const subtotal = String(item.subtotal || item.taxable_amount || total || '0');
+    const tax = String(item.tax_amount || item.total_tax || '0');
+    const notes = item.notes || item.issue_reported || '';
+    return {
+      ...item,
+      total,
+      grand_total: total,
+      subtotal,
+      taxable_amount: subtotal,
+      tax_amount: tax,
+      total_tax: tax,
+      notes,
+      issue_reported: notes,
+      estimated_cost: total,
+      repair_status: item.repair_status || 'Received',
+    };
+  }
+  if (sheetName === SHEET_NAMES.INVOICE_ITEMS) {
+    const qty = parseFloat(item.quantity) || 1;
+    const price = parseFloat(item.unit_price) || 0;
+    const calculatedAmt = String(qty * price);
+    const amt = String(item.total_amount || item.amount || calculatedAmt);
+    const tax = String(item.gst_rate || item.tax_rate || '0');
+    const desc = item.description || item.product_name || 'Item';
+    return {
+      ...item,
+      description: desc,
+      product_name: desc,
+      quantity: String(qty),
+      unit_price: String(price),
+      amount: amt,
+      total_amount: amt,
+      tax_rate: tax,
+      gst_rate: tax,
+    };
+  }
+  return item;
+}
 
 // Sheet names (tabs) in the Google Spreadsheet
 export const SHEET_NAMES = {
@@ -118,7 +164,14 @@ class GoogleSheetsDB {
   loadConfig() {
     try {
       const saved = localStorage.getItem(SHEETS_CONFIG_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (!parsed.webAppUrl && DEFAULT_WEBAPP_URL) {
+          parsed.webAppUrl = DEFAULT_WEBAPP_URL;
+          parsed.isConfigured = true;
+        }
+        return parsed;
+      }
     } catch (e) {
       console.error('Failed to load config:', e);
     }
@@ -169,9 +222,10 @@ class GoogleSheetsDB {
     try {
       const res = await apiClient.get(`/data/${encodeURIComponent(sheetName)}`);
       if (res && res.success && Array.isArray(res.data)) {
-        this.setCache(sheetName, res.data);
-        this.saveLocalData(sheetName, res.data);
-        return res.data;
+        const normalized = res.data.map(item => normalizeRow(sheetName, item));
+        this.setCache(sheetName, normalized);
+        this.saveLocalData(sheetName, normalized);
+        return normalized;
       }
     } catch (err) {
       console.warn(`[API Layer] Error fetching /api/data/${sheetName}, checking local cache:`, err.message);
@@ -179,20 +233,23 @@ class GoogleSheetsDB {
 
     // Graceful offline fallback
     const local = this.getLocalData(sheetName);
-    this.setCache(sheetName, local);
-    return local;
+    const normalized = (local || []).map(item => normalizeRow(sheetName, item));
+    this.setCache(sheetName, normalized);
+    return normalized;
   }
 
   async appendRow(sheetName, data) {
+    const preparedData = normalizeRow(sheetName, data);
+
     // Save to local storage for instantaneous optimistic UI
-    const savedLocal = this.appendLocalData(sheetName, data);
+    const savedLocal = this.appendLocalData(sheetName, preparedData);
 
     // Call secure API layer (JWT-authenticated)
     try {
-      const res = await apiClient.post(`/data/${encodeURIComponent(sheetName)}`, data);
+      const res = await apiClient.post(`/data/${encodeURIComponent(sheetName)}`, preparedData);
       if (res && res.success && res.data) {
         this.clearCache();
-        return res.data;
+        return normalizeRow(sheetName, res.data);
       }
     } catch (err) {
       console.warn(`[API Layer] Error posting to /api/data/${sheetName}:`, err.message);
@@ -203,14 +260,15 @@ class GoogleSheetsDB {
   }
 
   async updateRow(sheetName, id, data) {
-    const updated = this.updateLocalData(sheetName, id, data);
+    const preparedData = normalizeRow(sheetName, data);
+    const updated = this.updateLocalData(sheetName, id, preparedData);
 
     // Call secure API layer (JWT-authenticated)
     try {
-      const res = await apiClient.put(`/data/${encodeURIComponent(sheetName)}/${id}`, data);
+      const res = await apiClient.put(`/data/${encodeURIComponent(sheetName)}/${id}`, preparedData);
       if (res && res.success && res.data) {
         this.clearCache();
-        return res.data;
+        return normalizeRow(sheetName, res.data);
       }
     } catch (err) {
       console.warn(`[API Layer] Error updating /api/data/${sheetName}/${id}:`, err.message);

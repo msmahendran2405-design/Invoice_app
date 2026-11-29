@@ -174,7 +174,7 @@ export default function InvoiceList() {
       return s.includes('delivered');
     }).length;
 
-    const totalCollected = invoices.reduce((sum, i) => sum + (parseFloat(i.amount_paid) || parseFloat(i.total) || 0), 0);
+    const totalCollected = invoices.reduce((sum, i) => sum + (parseFloat(i.amount_paid) || parseFloat(i.grand_total || i.total || i.subtotal) || 0), 0);
 
     return {
       total: invoices.length,
@@ -194,7 +194,8 @@ export default function InvoiceList() {
     }
     const shop = settings.company_name || 'Sai Ram Mobile Care';
     const statusText = invoice.repair_status || 'Under Service';
-    const msg = `Hello ${invoice.customer_name || 'Customer'},\nUpdate on your phone repair at *${shop}*:\nBill No: *${invoice.invoice_number}*\nDevice: *${invoice.device_model || 'Handset'}*\nStatus: *${statusText}*\nTotal: *${formatCurrency(invoice.total)}*\nBalance Due: *${formatCurrency(Math.max(0, (parseFloat(invoice.total) || 0) - (parseFloat(invoice.amount_paid) || 0)))}*\nThank you!`;
+    const invTotal = invoice.grand_total || invoice.total || invoice.subtotal || 0;
+    const msg = `Hello ${invoice.customer_name || 'Customer'},\nUpdate on your phone repair at *${shop}*:\nBill No: *${invoice.invoice_number}*\nDevice: *${invoice.device_model || 'Handset'}*\nStatus: *${statusText}*\nTotal: *${formatCurrency(invTotal)}*\nBalance Due: *${formatCurrency(Math.max(0, (parseFloat(invTotal) || 0) - (parseFloat(invoice.amount_paid) || 0)))}*\nThank you!`;
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   };
 
@@ -317,7 +318,7 @@ export default function InvoiceList() {
                         )}
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <p className="text-base font-extrabold text-slate-900">{formatCurrency(invoice.total)}</p>
+                        <p className="text-base font-extrabold text-slate-900">{formatCurrency(invoice.grand_total || invoice.total || invoice.subtotal || 0)}</p>
                         <p className="text-[10px] text-slate-400 mt-0.5">{invoice.invoice_date || ''}</p>
                       </div>
                     </div>
@@ -437,7 +438,7 @@ export default function InvoiceList() {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <p className="font-extrabold text-slate-900">{formatCurrency(invoice.total)}</p>
+                        <p className="font-extrabold text-slate-900">{formatCurrency(invoice.grand_total || invoice.total || invoice.subtotal || 0)}</p>
                         {parseFloat(invoice.advance_paid) > 0 && (
                           <p className="text-[11px] text-emerald-600">Adv: {formatCurrency(invoice.advance_paid)}</p>
                         )}

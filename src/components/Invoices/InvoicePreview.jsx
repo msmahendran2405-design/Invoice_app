@@ -105,18 +105,19 @@ export default function InvoicePreview() {
 
   if (!invoice) return null;
 
-  const hasDeviceDetails = Boolean(invoice.device_model || invoice.imei_serial);
-  const totalTax = parseFloat(invoice.tax_amount) || 0;
-  const cgst = totalTax / 2;
-  const sgst = totalTax / 2;
-  const amountWords = numberToIndianWords(invoice.total);
+  const effectiveTotal = parseFloat(invoice.total || invoice.grand_total || invoice.subtotal || invoice.estimated_cost || 0);
+  const effectiveSubtotal = parseFloat(invoice.subtotal || invoice.taxable_amount || (effectiveTotal - (parseFloat(invoice.tax_amount || invoice.total_tax) || 0)) || 0);
+  const totalTax = parseFloat(invoice.tax_amount || invoice.total_tax) || 0;
+  const cgst = parseFloat(invoice.cgst_amount) || (totalTax / 2);
+  const sgst = parseFloat(invoice.sgst_amount) || (totalTax / 2);
+  const amountWords = numberToIndianWords(effectiveTotal);
 
   // Scannable UPI QR code URL
   const qrCodeUrl = settings.upi_id
     ? getUpiQrCodeImgUrl({
         upiId: settings.upi_id,
         name: settings.company_name || 'Store',
-        amount: invoice.total,
+        amount: effectiveTotal,
         invoiceNumber: invoice.invoice_number,
         size: 160,
       })
@@ -127,14 +128,14 @@ export default function InvoicePreview() {
     phone: invoice.customer_phone,
     invoiceNumber: invoice.invoice_number,
     customerName: invoice.customer_name,
-    total: invoice.total,
+    total: effectiveTotal,
     storeName: settings.company_name || 'Our Store',
     currencySymbol: cs,
   });
 
   // WhatsApp phone intake acknowledgement link
   const cleanPhone = invoice.customer_phone ? invoice.customer_phone.replace(/\D/g, '') : '';
-  const intakeMsg = `Dear ${invoice.customer_name || 'Customer'},\n\nYour mobile handset *${invoice.device_model || 'Device'}* has been received for service at *${settings.company_name || 'Sai Ram Mobile Care'}*.\n\n📋 *Job Card #:* ${invoice.invoice_number}\n📅 *Received On:* ${invoice.invoice_date} ${invoice.intake_time || ''}\n🔍 *Problem:* ${invoice.issue_reported || 'General Repair'}\n💰 *Estimated Charges:* ${cs}${invoice.estimated_cost || invoice.total}\n💵 *Advance Paid:* ${cs}${invoice.advance_paid || '0'}\n⏳ *Expected Delivery:* ${invoice.expected_delivery || 'Same Day / Tomorrow'}\n\nPlease keep this receipt safe for collecting your device.\n\n${settings.company_phone ? '📞 Helpline: ' + settings.company_phone : ''}`;
+  const intakeMsg = `Dear ${invoice.customer_name || 'Customer'},\n\nYour mobile handset *${invoice.device_model || 'Device'}* has been received for service at *${settings.company_name || 'Sai Ram Mobile Care'}*.\n\n📋 *Job Card #:* ${invoice.invoice_number}\n📅 *Received On:* ${invoice.invoice_date} ${invoice.intake_time || ''}\n🔍 *Problem:* ${invoice.issue_reported || invoice.notes || 'General Repair'}\n💰 *Estimated Charges:* ${cs}${invoice.estimated_cost || effectiveTotal}\n💵 *Advance Paid:* ${cs}${invoice.advance_paid || '0'}\n⏳ *Expected Delivery:* ${invoice.expected_delivery || 'Same Day / Tomorrow'}\n\nPlease keep this receipt safe for collecting your device.\n\n${settings.company_phone ? '📞 Helpline: ' + settings.company_phone : ''}`;
   const whatsAppIntakeUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(intakeMsg)}` : '';
 
   return (
@@ -365,7 +366,7 @@ export default function InvoicePreview() {
                         <td className="px-3.5 py-2.5 text-right font-semibold text-gray-800">{item.quantity}</td>
                         <td className="px-3.5 py-2.5 text-right text-gray-700">{formatCurrency(item.unit_price)}</td>
                         <td className="px-3.5 py-2.5 text-right text-gray-600">{item.tax_rate}%</td>
-                        <td className="px-3.5 py-2.5 text-right font-bold text-gray-900">{formatCurrency(item.amount)}</td>
+                        <td className="px-3.5 py-2.5 text-right font-bold text-gray-900">{formatCurrency(item.amount || item.total_amount || ((parseFloat(item.quantity) || 1) * (parseFloat(item.unit_price) || 0)))}</td>
                       </tr>
                     );
                   })}
@@ -405,7 +406,7 @@ export default function InvoicePreview() {
               <div className="space-y-1.5 text-xs bg-gray-50/50 p-4 rounded-xl border border-gray-200">
                 <div className="flex justify-between text-gray-600">
                   <span>Taxable Amount (Subtotal)</span>
-                  <span className="font-semibold text-gray-900">{formatCurrency(invoice.subtotal)}</span>
+                  <span className="font-semibold text-gray-900">{formatCurrency(effectiveSubtotal)}</span>
                 </div>
                 <div className="flex justify-between text-gray-600">
                   <span>CGST ({(parseFloat(settings.default_tax_rate || '18') / 2).toFixed(1)}%)</span>
@@ -423,7 +424,7 @@ export default function InvoicePreview() {
                 )}
                 <div className="flex justify-between pt-2 border-t-2 border-gray-900 text-sm font-bold text-gray-900">
                   <span>Total Amount (INR)</span>
-                  <span className="text-primary-600 text-lg">{formatCurrency(invoice.total)}</span>
+                  <span className="text-primary-600 text-lg">{formatCurrency(effectiveTotal)}</span>
                 </div>
                 {invoice.payment_mode === 'Cash' && parseFloat(invoice.cash_received) > 0 && (
                   <div className="pt-2 border-t border-gray-200 space-y-0.5 text-gray-600 text-[11px]">
@@ -576,7 +577,7 @@ export default function InvoicePreview() {
             <div className="grid grid-cols-3 gap-3 p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-center">
               <div>
                 <span className="text-[10px] font-semibold text-gray-500 uppercase block">Estimated Total Cost</span>
-                <strong className="text-base font-black text-gray-900">{formatCurrency(invoice.estimated_cost || invoice.total)}</strong>
+                <strong className="text-base font-black text-gray-900">{formatCurrency(invoice.estimated_cost || effectiveTotal)}</strong>
               </div>
               <div>
                 <span className="text-[10px] font-semibold text-gray-500 uppercase block">Advance Received</span>
@@ -585,7 +586,7 @@ export default function InvoicePreview() {
               <div>
                 <span className="text-[10px] font-semibold text-gray-500 uppercase block">Balance Due on Delivery</span>
                 <strong className="text-base font-black text-blue-900">
-                  {formatCurrency(Math.max(0, (parseFloat(invoice.estimated_cost || invoice.total) || 0) - (parseFloat(invoice.advance_paid) || 0)))}
+                  {formatCurrency(Math.max(0, (parseFloat(invoice.estimated_cost || effectiveTotal) || 0) - (parseFloat(invoice.advance_paid) || 0)))}
                 </strong>
               </div>
             </div>
@@ -715,7 +716,7 @@ export default function InvoicePreview() {
                   <div className="font-bold leading-tight">{item.product_name || item.description}</div>
                   <div className="flex justify-between text-gray-600 text-[10px]">
                     <span>{item.quantity} {item.unit || ''} x {formatCurrency(item.unit_price)}</span>
-                    <span className="font-bold text-gray-900">{formatCurrency(item.amount)}</span>
+                    <span className="font-bold text-gray-900">{formatCurrency(item.amount || item.total_amount || ((parseFloat(item.quantity) || 1) * (parseFloat(item.unit_price) || 0)))}</span>
                   </div>
                 </div>
               ))}
@@ -725,7 +726,7 @@ export default function InvoicePreview() {
             <div className="space-y-1 text-xs border-b border-dashed border-gray-400 pb-2">
               <div className="flex justify-between">
                 <span>Subtotal:</span>
-                <span>{formatCurrency(invoice.subtotal)}</span>
+                <span>{formatCurrency(effectiveSubtotal)}</span>
               </div>
               <div className="flex justify-between text-[11px] text-gray-600">
                 <span>CGST:</span>
@@ -743,7 +744,7 @@ export default function InvoicePreview() {
               )}
               <div className="flex justify-between text-sm font-black pt-1 border-t border-gray-400">
                 <span>NET TOTAL:</span>
-                <span>{formatCurrency(invoice.total)}</span>
+                <span>{formatCurrency(effectiveTotal)}</span>
               </div>
               <div className="flex justify-between pt-1 text-[11px] text-gray-600">
                 <span>Pay Mode:</span>

@@ -8,7 +8,7 @@ const defaultConfig = {
   PORT: process.env.PORT || 5000,
   JWT_SECRET: process.env.JWT_SECRET || 'invoice_app_jwt_super_secret_key_2026_secure',
   JWT_EXPIRES_IN: '7d',
-  GOOGLE_SHEET_WEBAPP_URL: process.env.GOOGLE_SHEET_WEBAPP_URL || '',
+  GOOGLE_SHEET_WEBAPP_URL: process.env.GOOGLE_SHEET_WEBAPP_URL || 'https://script.google.com/macros/s/AKfycbyKCDrBMc5j9_0QyEe1OIsLOYqZHEEXW4mliUWrOcogc449R0--h9OrpWqLbWT-Qy00jg/exec',
 };
 
 function loadStoredConfig() {

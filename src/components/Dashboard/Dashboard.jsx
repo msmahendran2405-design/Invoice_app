@@ -65,12 +65,12 @@ export default function Dashboard() {
 
   const stats = useMemo(() => {
     const totalRevenue = invoices
-      .filter(i => i.status === 'paid')
-      .reduce((sum, i) => sum + (parseFloat(i.total) || 0), 0);
+      .filter(i => i.status === 'paid' || i.repair_status === 'Delivered')
+      .reduce((sum, i) => sum + (parseFloat(i.grand_total || i.total || i.subtotal) || 0), 0);
     
     const pendingAmount = invoices
-      .filter(i => ['sent', 'partial', 'overdue'].includes(i.status))
-      .reduce((sum, i) => sum + (parseFloat(i.total) || 0) - (parseFloat(i.amount_paid) || 0), 0);
+      .filter(i => ['sent', 'partial', 'overdue', 'pending'].includes(i.status))
+      .reduce((sum, i) => sum + (parseFloat(i.grand_total || i.total || i.subtotal) || 0) - (parseFloat(i.amount_paid) || 0), 0);
 
     const overdueCount = invoices.filter(i => i.status === 'overdue').length;
     const thisMonthInvoices = invoices.filter(i => {
@@ -126,8 +126,8 @@ export default function Dashboard() {
         else prodTotal += lineWithTax;
       });
 
-      const invTotal = parseFloat(inv.total) || 0;
-      const invTax = parseFloat(inv.tax_amount) || 0;
+      const invTotal = parseFloat(inv.grand_total || inv.total || inv.subtotal) || 0;
+      const invTax = parseFloat(inv.tax_amount || inv.total_tax) || 0;
 
       if (d === todayStr) {
         today.total += invTotal;

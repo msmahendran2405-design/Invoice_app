@@ -196,6 +196,49 @@ function saveLocalStore(store) {
   }
 }
 
+function normalizeRecord(sheetName, item) {
+  if (!item || typeof item !== 'object') return item;
+  if (sheetName === 'Invoices') {
+    const total = String(item.grand_total || item.total || item.subtotal || item.estimated_cost || '0');
+    const subtotal = String(item.subtotal || item.taxable_amount || total || '0');
+    const tax = String(item.tax_amount || item.total_tax || '0');
+    const notes = item.notes || item.issue_reported || '';
+    return {
+      ...item,
+      total,
+      grand_total: total,
+      subtotal,
+      taxable_amount: subtotal,
+      tax_amount: tax,
+      total_tax: tax,
+      notes,
+      issue_reported: notes,
+      estimated_cost: total,
+      repair_status: item.repair_status || 'Received',
+    };
+  }
+  if (sheetName === 'InvoiceItems') {
+    const qty = parseFloat(item.quantity) || 1;
+    const price = parseFloat(item.unit_price) || 0;
+    const calculatedAmt = String(qty * price);
+    const amt = String(item.total_amount || item.amount || calculatedAmt);
+    const tax = String(item.gst_rate || item.tax_rate || '0');
+    const desc = item.description || item.product_name || 'Item';
+    return {
+      ...item,
+      description: desc,
+      product_name: desc,
+      quantity: String(qty),
+      unit_price: String(price),
+      amount: amt,
+      total_amount: amt,
+      tax_rate: tax,
+      gst_rate: tax,
+    };
+  }
+  return item;
+}
+
 class GoogleSheetService {
   /**
    * Fetch all records for a sheet
@@ -211,11 +254,12 @@ class GoogleSheetService {
         if (res.ok) {
           const json = await res.json();
           if (json.status === 'success' && Array.isArray(json.data)) {
+            const normalized = json.data.map(r => normalizeRecord(sheetName, r));
             // Also keep local fallback updated
             const localStore = loadLocalStore();
-            localStore[sheetName] = json.data;
+            localStore[sheetName] = normalized;
             saveLocalStore(localStore);
-            return json.data;
+            return normalized;
           }
         }
       } catch (err) {
@@ -225,13 +269,15 @@ class GoogleSheetService {
 
     // Local fallback
     const localStore = loadLocalStore();
-    return localStore[sheetName] || [];
+    const rows = localStore[sheetName] || [];
+    return rows.map(r => normalizeRecord(sheetName, r));
   }
 
   /**
    * Append a row to sheet
    */
-  async appendRow(sheetName, data) {
+  async appendRow(sheetName, rawData) {
+    const data = normalizeRecord(sheetName, rawData);
     const localStore = loadLocalStore();
     if (!localStore[sheetName]) localStore[sheetName] = [];
 
@@ -267,13 +313,14 @@ class GoogleSheetService {
    * Update an existing row
    */
   async updateRow(sheetName, id, updateData) {
+    const data = normalizeRecord(sheetName, updateData);
     const localStore = loadLocalStore();
     const records = localStore[sheetName] || [];
     const idx = records.findIndex(r => String(r.id) === String(id));
 
-    let updatedRecord = { ...updateData, id: String(id) };
+    let updatedRecord = { ...data, id: String(id) };
     if (idx !== -1) {
-      records[idx] = { ...records[idx], ...updateData };
+      records[idx] = { ...records[idx], ...data };
       updatedRecord = records[idx];
       saveLocalStore(localStore);
     }
@@ -286,7 +333,7 @@ class GoogleSheetService {
         await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'update', sheet: sheetName, id: String(id), data: updateData }),
+          body: JSON.stringify({ action: 'update', sheet: sheetName, id: String(id), data }),
         });
       } catch (err) {
         console.warn(`[GoogleSheetService] Error updating on Sheets API:`, err.message);
