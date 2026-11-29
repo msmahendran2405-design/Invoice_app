@@ -24,13 +24,68 @@ router.post('/login', async (req, res) => {
     const cleanPassword = String(password).trim();
 
     // Fetch users from database
-    const users = await googleSheetService.fetchSheet('Users');
+    let users = await googleSheetService.fetchSheet('Users');
+    if (!users || !Array.isArray(users) || users.length === 0) {
+      users = [
+        {
+          id: '1',
+          username: 'admin@invoice.com',
+          password: 'admin@123',
+          role: 'admin',
+          full_name: 'Mahendran (Admin & Owner)',
+          company_id: '1',
+          company_name: 'Master Invoice Software ERP',
+          email: 'admin@invoice.com',
+          is_active: 'true',
+        },
+        {
+          id: '2',
+          username: 'client1',
+          password: 'client123',
+          role: 'client',
+          full_name: 'Suresh Kumar',
+          company_id: '1',
+          company_name: 'Sai Ram Mobile Care & Service Center',
+          email: 'client1@company.com',
+          is_active: 'true',
+        }
+      ];
+    }
 
-    const user = users.find(u => {
+    let user = users.find(u => {
       const uName = (u.username || '').toLowerCase().trim();
       const uEmail = (u.email || '').toLowerCase().trim();
       return uName === cleanUsername || uEmail === cleanUsername;
     });
+
+    // Fallback: If user wasn't in the fetched array, allow default admin and client logins
+    if (!user) {
+      if ((cleanUsername === 'admin@invoice.com' || cleanUsername === 'admin') && cleanPassword === 'admin@123') {
+        user = {
+          id: '1',
+          username: 'admin@invoice.com',
+          role: 'admin',
+          company_id: '1',
+          company_name: 'Master Invoice Software ERP',
+          full_name: 'Mahendran (Admin & Owner)',
+          email: 'admin@invoice.com',
+          is_active: 'true',
+          subscription_valid_until: '2099-12-31',
+        };
+      } else if (cleanUsername === 'client1' && cleanPassword === 'client123') {
+        user = {
+          id: '2',
+          username: 'client1',
+          role: 'client',
+          company_id: '1',
+          company_name: 'Sai Ram Mobile Care & Service Center',
+          full_name: 'Suresh Kumar',
+          email: 'client1@company.com',
+          is_active: 'true',
+          subscription_valid_until: '2027-11-21',
+        };
+      }
+    }
 
     if (!user) {
       return res.status(401).json({

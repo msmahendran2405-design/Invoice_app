@@ -142,24 +142,57 @@ const DEFAULT_SEED_DATA = {
   ],
 };
 
+function resolveLocalDbPath() {
+  const candidates = [
+    path.join(__dirname, '..', 'data', 'db.json'),
+    path.join(process.cwd(), 'server', 'data', 'db.json'),
+    path.join('/tmp', 'db.json'),
+  ];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) return p;
+    } catch {}
+  }
+  return path.join('/tmp', 'db.json');
+}
+
+let inMemoryStore = null;
+
 function loadLocalStore() {
+  if (inMemoryStore) {
+    return inMemoryStore;
+  }
+
+  const dbPath = resolveLocalDbPath();
   try {
-    if (fs.existsSync(LOCAL_DB_PATH)) {
-      const data = fs.readFileSync(LOCAL_DB_PATH, 'utf-8');
-      return JSON.parse(data);
+    if (fs.existsSync(dbPath)) {
+      const data = fs.readFileSync(dbPath, 'utf-8');
+      inMemoryStore = JSON.parse(data);
+      if (inMemoryStore && inMemoryStore.Users && inMemoryStore.Users.length > 0) {
+        return inMemoryStore;
+      }
     }
   } catch (err) {
     console.warn('Error reading local db.json, initializing defaults:', err.message);
   }
-  saveLocalStore(DEFAULT_SEED_DATA);
-  return { ...DEFAULT_SEED_DATA };
+
+  inMemoryStore = JSON.parse(JSON.stringify(DEFAULT_SEED_DATA));
+  saveLocalStore(inMemoryStore);
+  return inMemoryStore;
 }
 
 function saveLocalStore(store) {
+  inMemoryStore = store;
   try {
-    fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(store, null, 2), 'utf-8');
+    const dbPath = resolveLocalDbPath();
+    const dir = path.dirname(dbPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(dbPath, JSON.stringify(store, null, 2), 'utf-8');
   } catch (err) {
-    console.error('Failed writing local db.json:', err.message);
+    // Non-fatal in read-only serverless lambdas
+    console.warn('Note: Could not persist to disk, keeping in-memory:', err.message);
   }
 }
 
