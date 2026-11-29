@@ -101,27 +101,7 @@
       "created_at": "2026-11-22T10:57:41.772Z"
     }
   ],
-  "Invoices": [
-    {
-      "id": "1",
-      "company_id": "1",
-      "invoice_number": "MOB-1001",
-      "customer_name": "Ramesh Kumar",
-      "customer_phone": "+91 98401 23456",
-      "device_model": "Redmi Note 12 Pro",
-      "issue_reported": "Display combo touch broken",
-      "repair_status": "Ready for Pickup",
-      "invoice_date": "2026-11-22",
-      "subtotal": "1650.00",
-      "tax_amount": "0.00",
-      "total": "1650.00",
-      "status": "paid",
-      "payment_mode": "Cash",
-      "created_by": "2",
-      "created_at": "2026-11-22T10:57:41.772Z",
-      "updated_at": "2026-11-22T10:57:41.772Z"
-    }
-  ],
+  "Invoices": [],
   "InvoiceItems": [],
   "ServiceOrders": [],
   "Products": [],
@@ -137,8 +117,9 @@
     {
       "id": "2",
       "key": "invoice_next_number",
-      "value": "1002",
-      "category": "invoice"
+      "value": "1003",
+      "category": "invoice",
+      "updated_at": "2026-11-29T04:06:32.943Z"
     },
     {
       "id": "3",
