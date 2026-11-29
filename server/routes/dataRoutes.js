@@ -12,17 +12,17 @@ const PUBLIC_READ_SHEETS = ['Settings', 'Companies'];
  */
 router.get('/next-invoice-number', authenticateJWT, async (req, res) => {
   try {
-    const settings = await googleSheetService.fetchSheet('Settings');
     const userCompanyId = String(req.user.companyId || '1');
+    const settings = await googleSheetService.fetchSheet('Settings', { companyId: userCompanyId });
 
     // Find company specific prefix or default
     const prefixSetting = settings.find(s => s.key === `invoice_prefix_${userCompanyId}`) ||
-                          settings.find(s => s.key === 'invoice_prefix');
+                          settings.find(s => s.key === 'invoice_prefix' && String(s.company_id || '1') === userCompanyId);
     const prefix = prefixSetting ? prefixSetting.value : (req.user.invoice_prefix || 'MOB-');
 
     const nextSettingKey = `invoice_next_number_${userCompanyId}`;
     let nextSetting = settings.find(s => s.key === nextSettingKey) ||
-                      settings.find(s => s.key === 'invoice_next_number');
+                      settings.find(s => s.key === 'invoice_next_number' && String(s.company_id || '1') === userCompanyId);
 
     let nextNum = nextSetting ? parseInt(nextSetting.value) || 1001 : 1001;
 
@@ -30,16 +30,18 @@ router.get('/next-invoice-number', authenticateJWT, async (req, res) => {
     if (nextSetting) {
       await googleSheetService.updateRow('Settings', nextSetting.id, {
         ...nextSetting,
+        company_id: userCompanyId,
         value: String(nextNum + 1),
         updated_at: new Date().toISOString(),
-      });
+      }, { companyId: userCompanyId });
     } else {
       await googleSheetService.appendRow('Settings', {
+        company_id: userCompanyId,
         key: nextSettingKey,
         value: String(nextNum + 1),
         category: 'invoice',
         updated_at: new Date().toISOString(),
-      });
+      }, { companyId: userCompanyId });
     }
 
     return res.json({
@@ -72,10 +74,11 @@ router.get('/:sheet', optionalAuth, async (req, res) => {
       });
     }
 
-    const records = await googleSheetService.fetchSheet(sheetName);
+    const companyId = req.user ? String(req.user.companyId || '1') : null;
+    const records = await googleSheetService.fetchSheet(sheetName, { companyId });
 
     // If Admin or reading public sheet without login, return records
-    if (!req.user || req.user.role === 'admin' || sheetName === 'Settings') {
+    if (!req.user || req.user.role === 'admin') {
       return res.json({
         success: true,
         sheet: sheetName,
@@ -84,27 +87,32 @@ router.get('/:sheet', optionalAuth, async (req, res) => {
       });
     }
 
-    // For Authenticated Client: Enforce Tenant Isolation
+    // For Authenticated Client: Enforce Strict Multi-Tenant Isolation
     const clientCompanyId = String(req.user.companyId || '1');
     const clientUserId = String(req.user.id);
 
     const filteredRecords = records.filter(item => {
-      // Companies sheet: client sees only their company or active companies
+      // Companies sheet: client sees only their own company
       if (sheetName === 'Companies') {
         return String(item.id) === clientCompanyId;
       }
 
-      // Match by company_id
-      if (item.company_id && String(item.company_id) === clientCompanyId) {
-        return true;
+      // Users sheet: client sees only their own user profile
+      if (sheetName === 'Users') {
+        return String(item.id) === clientUserId;
       }
 
-      // Match by created_by user
+      // Match strictly by company_id
+      if (item.company_id) {
+        return String(item.company_id) === clientCompanyId;
+      }
+
+      // Match by created_by user only if company_id wasn't assigned
       if (item.created_by && String(item.created_by) === clientUserId) {
         return true;
       }
 
-      // Legacy records with no company_id: default company 1
+      // Legacy records with no company_id belong strictly to company 1
       if (!item.company_id && clientCompanyId === '1') {
         return true;
       }
@@ -153,7 +161,8 @@ router.post('/:sheet', authenticateJWT, async (req, res) => {
       }
     }
 
-    const saved = await googleSheetService.appendRow(sheetName, dataToSave);
+    const companyId = String(dataToSave.company_id || req.user.companyId || '1');
+    const saved = await googleSheetService.appendRow(sheetName, dataToSave, { companyId });
 
     return res.json({
       success: true,
@@ -175,10 +184,13 @@ router.put('/:sheet/:id', authenticateJWT, async (req, res) => {
     const sheetName = req.params.sheet;
     const recordId = req.params.id;
     const updateData = req.body || {};
+    const companyId = req.user.role !== 'admin'
+      ? String(req.user.companyId || '1')
+      : String(updateData.company_id || req.user.companyId || '1');
 
     // Verify ownership if not admin
     if (req.user.role !== 'admin') {
-      const records = await googleSheetService.fetchSheet(sheetName);
+      const records = await googleSheetService.fetchSheet(sheetName, { companyId });
       const target = records.find(r => String(r.id) === String(recordId));
 
       if (target) {
@@ -199,7 +211,7 @@ router.put('/:sheet/:id', authenticateJWT, async (req, res) => {
     const updated = await googleSheetService.updateRow(sheetName, recordId, {
       ...updateData,
       updated_at: new Date().toISOString(),
-    });
+    }, { companyId });
 
     return res.json({
       success: true,
@@ -220,10 +232,11 @@ router.delete('/:sheet/:id', authenticateJWT, async (req, res) => {
   try {
     const sheetName = req.params.sheet;
     const recordId = req.params.id;
+    const companyId = String(req.user.companyId || '1');
 
     // Verify ownership if not admin
     if (req.user.role !== 'admin') {
-      const records = await googleSheetService.fetchSheet(sheetName);
+      const records = await googleSheetService.fetchSheet(sheetName, { companyId });
       const target = records.find(r => String(r.id) === String(recordId));
 
       if (target) {
@@ -241,7 +254,7 @@ router.delete('/:sheet/:id', authenticateJWT, async (req, res) => {
       }
     }
 
-    const result = await googleSheetService.deleteRow(sheetName, recordId);
+    const result = await googleSheetService.deleteRow(sheetName, recordId, { companyId });
 
     return res.json({
       success: true,

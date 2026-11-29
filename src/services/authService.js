@@ -128,8 +128,14 @@ class AuthService {
 
     const now = new Date().toISOString();
     const avatarColors = ['#3b82f6', '#ef4444', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316'];
+
+    // Assign a unique company_id for every new shop owner so their data never mingles
+    const maxCompanyId = users.reduce((max, u) => Math.max(max, parseInt(u.company_id) || 1), 1);
+    const assignedCompanyId = userData.company_id ? String(userData.company_id) : String(maxCompanyId + 1);
+    const cleanSheetUrl = (userData.google_sheet_url || '').trim();
     
     const newUser = {
+      company_id: assignedCompanyId,
       username: userData.username,
       password: userData.password,
       password_hash: this.simpleHash(userData.password),
@@ -144,6 +150,7 @@ class AuthService {
       state: userData.state || 'Tamil Nadu',
       upi_id: userData.upi_id || '',
       invoice_prefix: userData.invoice_prefix || 'MOB-',
+      google_sheet_url: cleanSheetUrl,
       subscription_valid_until: userData.subscription_valid_until || new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
       avatar_color: avatarColors[Math.floor(Math.random() * avatarColors.length)],
       is_active: 'true',
@@ -151,7 +158,41 @@ class AuthService {
       updated_at: now,
     };
 
-    return await db.appendRow(SHEET_NAMES.USERS, newUser);
+    const createdUser = await db.appendRow(SHEET_NAMES.USERS, newUser);
+
+    // Create isolated Company entry for this shop
+    try {
+      await db.appendRow(SHEET_NAMES.COMPANIES, {
+        id: assignedCompanyId,
+        name: newUser.company_name,
+        gstin: newUser.gstin,
+        address: newUser.address,
+        city: newUser.city,
+        state: newUser.state,
+        email: newUser.email,
+        phone: newUser.phone,
+        invoice_prefix: newUser.invoice_prefix,
+        upi_id: newUser.upi_id,
+        google_sheet_url: cleanSheetUrl,
+        is_active: 'true',
+        created_at: now,
+        updated_at: now,
+      });
+
+      if (cleanSheetUrl) {
+        await db.appendRow(SHEET_NAMES.SETTINGS, {
+          company_id: assignedCompanyId,
+          key: `client_sheet_url_${assignedCompanyId}`,
+          value: cleanSheetUrl,
+          category: 'database',
+          updated_at: now,
+        });
+      }
+    } catch (e) {
+      console.warn('Company/Sheet metadata sync note:', e);
+    }
+
+    return createdUser;
   }
 
   async updateUser(id, userData) {
@@ -162,7 +203,40 @@ class AuthService {
       updateData.password_hash = this.simpleHash(userData.password);
     }
 
-    return await db.updateRow(SHEET_NAMES.USERS, id, updateData);
+    if (userData.google_sheet_url !== undefined) {
+      updateData.google_sheet_url = (userData.google_sheet_url || '').trim();
+    }
+
+    const updated = await db.updateRow(SHEET_NAMES.USERS, id, updateData);
+
+    // Sync client's dedicated Google Sheet URL into Settings for server-side lookup
+    if (userData.google_sheet_url !== undefined) {
+      try {
+        const companyId = String(updated?.company_id || userData.company_id || id);
+        const settings = await db.fetchSheet(SHEET_NAMES.SETTINGS, true);
+        const key = `client_sheet_url_${companyId}`;
+        const existing = settings.find(s => s.key === key);
+        if (existing) {
+          await db.updateRow(SHEET_NAMES.SETTINGS, existing.id, {
+            ...existing,
+            value: updateData.google_sheet_url,
+            updated_at: new Date().toISOString(),
+          });
+        } else if (updateData.google_sheet_url) {
+          await db.appendRow(SHEET_NAMES.SETTINGS, {
+            company_id: companyId,
+            key,
+            value: updateData.google_sheet_url,
+            category: 'database',
+            updated_at: new Date().toISOString(),
+          });
+        }
+      } catch (e) {
+        console.warn('Could not sync client_sheet_url setting:', e);
+      }
+    }
+
+    return updated;
   }
 
   async changePassword(userId, oldPassword, newPassword) {

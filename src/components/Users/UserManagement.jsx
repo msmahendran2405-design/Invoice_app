@@ -33,6 +33,7 @@ export default function UserManagement() {
     state: 'Tamil Nadu',
     upi_id: '',
     invoice_prefix: 'MOB-',
+    google_sheet_url: '',
     subscription_valid_until: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
   });
 
@@ -107,6 +108,7 @@ export default function UserManagement() {
       state: 'Tamil Nadu',
       upi_id: '',
       invoice_prefix: 'MOB-',
+      google_sheet_url: '',
       subscription_valid_until: new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0],
     });
     setShowModal(true);
@@ -128,6 +130,7 @@ export default function UserManagement() {
       state: client.state || 'Tamil Nadu',
       upi_id: client.upi_id || '',
       invoice_prefix: client.invoice_prefix || 'MOB-',
+      google_sheet_url: client.google_sheet_url || '',
       subscription_valid_until: client.subscription_valid_until || '',
     });
     setShowModal(true);
@@ -572,6 +575,23 @@ export default function UserManagement() {
                     />
                   </div>
                 </div>
+              </div>
+
+              {/* Dedicated Google Sheet DB per Client */}
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <label className="block text-xs font-bold text-emerald-800">
+                  Separate Google Sheet DB URL (Dedicated Sheet for this Shop)
+                </label>
+                <input
+                  type="url"
+                  value={form.google_sheet_url}
+                  onChange={e => setForm({ ...form, google_sheet_url: e.target.value })}
+                  className="input-field text-xs font-mono bg-emerald-50/40 border-emerald-200"
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                />
+                <p className="text-[11px] text-slate-500">
+                  Optional: Paste a separate Google Apps Script Web App URL for this shop owner so all their customers, bills, and service jobs are saved in their own dedicated Google Sheet.
+                </p>
               </div>
 
               {/* License Validity */}

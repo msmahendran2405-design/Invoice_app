@@ -294,9 +294,40 @@ class GoogleSheetsDB {
 
   // ==================== Local Storage Cache & Seed ====================
 
+  getStorageKey(sheetName) {
+    if (sheetName === SHEET_NAMES.USERS || sheetName === SHEET_NAMES.COMPANIES) {
+      return `sheet_${sheetName}`;
+    }
+    try {
+      const authUserRaw = localStorage.getItem('auth_user');
+      if (authUserRaw) {
+        const authUser = JSON.parse(authUserRaw);
+        const cid = authUser?.company_id || '1';
+        return `sheet_${cid}_${sheetName}`;
+      }
+    } catch {
+      // ignore
+    }
+    return `sheet_${sheetName}`;
+  }
+
+  getActiveCompanyId() {
+    try {
+      const authUserRaw = localStorage.getItem('auth_user');
+      if (authUserRaw) {
+        const authUser = JSON.parse(authUserRaw);
+        return String(authUser?.company_id || '1');
+      }
+    } catch {
+      // ignore
+    }
+    return '1';
+  }
+
   getLocalData(sheetName) {
     try {
-      const data = localStorage.getItem(`sheet_${sheetName}`);
+      const key = this.getStorageKey(sheetName);
+      const data = localStorage.getItem(key);
       if (data) {
         const parsed = JSON.parse(data);
         if (sheetName === SHEET_NAMES.USERS && Array.isArray(parsed)) {
@@ -312,11 +343,17 @@ class GoogleSheetsDB {
     } catch (e) {
       console.error(e);
     }
+    // New shops (company_id !== '1') start with a clean empty database rather than sample data from Shop 1
+    const activeCid = this.getActiveCompanyId();
+    if (activeCid !== '1' && sheetName !== SHEET_NAMES.USERS && sheetName !== SHEET_NAMES.COMPANIES) {
+      return [];
+    }
     return this.getDefaultData(sheetName);
   }
 
   saveLocalData(sheetName, data) {
-    localStorage.setItem(`sheet_${sheetName}`, JSON.stringify(data));
+    const key = this.getStorageKey(sheetName);
+    localStorage.setItem(key, JSON.stringify(data));
   }
 
   appendLocalData(sheetName, data) {

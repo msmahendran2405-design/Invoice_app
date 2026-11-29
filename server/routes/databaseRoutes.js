@@ -15,16 +15,20 @@ router.use(authenticateJWT);
  */
 router.get('/config', async (req, res) => {
   const config = getConfig();
-  const isConfigured = Boolean(config.GOOGLE_SHEET_WEBAPP_URL);
+  const resolvedUrl = req.user.role === 'admin'
+    ? config.GOOGLE_SHEET_WEBAPP_URL
+    : await googleSheetService.resolveSheetUrl(req.user.companyId, 'Invoices');
+  const isConfigured = Boolean(resolvedUrl);
   
   let pingResult = null;
   if (isConfigured) {
-    pingResult = await googleSheetService.testConnection(config.GOOGLE_SHEET_WEBAPP_URL);
+    pingResult = await googleSheetService.testConnection(resolvedUrl);
   }
 
   return res.json({
     success: true,
-    webAppUrl: config.GOOGLE_SHEET_WEBAPP_URL,
+    webAppUrl: resolvedUrl,
+    isDedicatedSheet: resolvedUrl !== config.GOOGLE_SHEET_WEBAPP_URL,
     isConfigured,
     status: pingResult?.success ? 'connected' : (isConfigured ? 'error' : 'offline'),
     details: pingResult,

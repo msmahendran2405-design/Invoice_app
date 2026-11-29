@@ -239,13 +239,55 @@ function normalizeRecord(sheetName, item) {
   return item;
 }
 
+const GLOBAL_SHEETS = ['Users', 'Companies'];
+
 class GoogleSheetService {
+  /**
+   * Resolve the Google Sheet Web App URL for a given company/client.
+   * Each shop owner can have their own completely separate Google Sheet Web App URL!
+   */
+  async resolveSheetUrl(companyId, sheetName) {
+    const masterUrl = getConfig().GOOGLE_SHEET_WEBAPP_URL;
+    if (!companyId || GLOBAL_SHEETS.includes(sheetName)) {
+      return masterUrl;
+    }
+
+    const cid = String(companyId);
+    const localStore = loadLocalStore();
+
+    // 1. Check Users cache for client's dedicated google_sheet_url
+    const users = localStore.Users || [];
+    const matchedUser = users.find(u => String(u.company_id) === cid && u.google_sheet_url && u.google_sheet_url.startsWith('http'));
+    if (matchedUser) return matchedUser.google_sheet_url.trim();
+
+    // 2. Check Companies cache for company's dedicated google_sheet_url
+    const companies = localStore.Companies || [];
+    const matchedComp = companies.find(c => String(c.id) === cid && c.google_sheet_url && c.google_sheet_url.startsWith('http'));
+    if (matchedComp) return matchedComp.google_sheet_url.trim();
+
+    // 3. Check Settings cache for client_sheet_url_<companyId>
+    const settings = localStore.Settings || [];
+    const matchedSetting = settings.find(s => s.key === `client_sheet_url_${cid}` && s.value && s.value.startsWith('http'));
+    if (matchedSetting) return matchedSetting.value.trim();
+
+    return masterUrl;
+  }
+
+  getLocalBucketKey(sheetName, companyId, resolvedUrl) {
+    const masterUrl = getConfig().GOOGLE_SHEET_WEBAPP_URL;
+    if (companyId && !GLOBAL_SHEETS.includes(sheetName) && resolvedUrl && resolvedUrl !== masterUrl) {
+      return `${sheetName}__tenant_${companyId}`;
+    }
+    return sheetName;
+  }
+
   /**
    * Fetch all records for a sheet
    */
-  async fetchSheet(sheetName) {
-    const config = getConfig();
-    const url = config.GOOGLE_SHEET_WEBAPP_URL;
+  async fetchSheet(sheetName, options = {}) {
+    const companyId = options.companyId;
+    const url = options.customUrl || await this.resolveSheetUrl(companyId, sheetName);
+    const bucketKey = this.getLocalBucketKey(sheetName, companyId, url);
 
     if (url && url.startsWith('http')) {
       try {
@@ -255,9 +297,9 @@ class GoogleSheetService {
           const json = await res.json();
           if (json.status === 'success' && Array.isArray(json.data)) {
             const normalized = json.data.map(r => normalizeRecord(sheetName, r));
-            // Also keep local fallback updated
+            // Also keep local fallback updated in its isolated bucket
             const localStore = loadLocalStore();
-            localStore[sheetName] = normalized;
+            localStore[bucketKey] = normalized;
             saveLocalStore(localStore);
             return normalized;
           }
@@ -269,31 +311,33 @@ class GoogleSheetService {
 
     // Local fallback
     const localStore = loadLocalStore();
-    const rows = localStore[sheetName] || [];
+    const rows = localStore[bucketKey] || [];
     return rows.map(r => normalizeRecord(sheetName, r));
   }
 
   /**
    * Append a row to sheet
    */
-  async appendRow(sheetName, rawData) {
+  async appendRow(sheetName, rawData, options = {}) {
     const data = normalizeRecord(sheetName, rawData);
+    const companyId = options.companyId || data.company_id;
+    const url = options.customUrl || await this.resolveSheetUrl(companyId, sheetName);
+    const bucketKey = this.getLocalBucketKey(sheetName, companyId, url);
+
     const localStore = loadLocalStore();
-    if (!localStore[sheetName]) localStore[sheetName] = [];
+    if (!localStore[bucketKey]) localStore[bucketKey] = [];
 
     // Ensure ID
     if (!data.id) {
-      const maxId = localStore[sheetName].reduce((max, r) => Math.max(max, parseInt(r.id) || 0), 0);
+      const maxId = localStore[bucketKey].reduce((max, r) => Math.max(max, parseInt(r.id) || 0), 0);
       data.id = String(maxId + 1);
     }
 
     // Save to local backup first
-    localStore[sheetName].push(data);
+    localStore[bucketKey].push(data);
     saveLocalStore(localStore);
 
     // Sync to Google Sheet Web App if configured
-    const config = getConfig();
-    const url = config.GOOGLE_SHEET_WEBAPP_URL;
     if (url && url.startsWith('http')) {
       try {
         await fetch(url, {
@@ -312,10 +356,14 @@ class GoogleSheetService {
   /**
    * Update an existing row
    */
-  async updateRow(sheetName, id, updateData) {
+  async updateRow(sheetName, id, updateData, options = {}) {
     const data = normalizeRecord(sheetName, updateData);
+    const companyId = options.companyId || data.company_id;
+    const url = options.customUrl || await this.resolveSheetUrl(companyId, sheetName);
+    const bucketKey = this.getLocalBucketKey(sheetName, companyId, url);
+
     const localStore = loadLocalStore();
-    const records = localStore[sheetName] || [];
+    const records = localStore[bucketKey] || [];
     const idx = records.findIndex(r => String(r.id) === String(id));
 
     let updatedRecord = { ...data, id: String(id) };
@@ -326,8 +374,6 @@ class GoogleSheetService {
     }
 
     // Sync to Google Sheet
-    const config = getConfig();
-    const url = config.GOOGLE_SHEET_WEBAPP_URL;
     if (url && url.startsWith('http')) {
       try {
         await fetch(url, {
@@ -346,15 +392,17 @@ class GoogleSheetService {
   /**
    * Delete a row by ID
    */
-  async deleteRow(sheetName, id) {
+  async deleteRow(sheetName, id, options = {}) {
+    const companyId = options.companyId;
+    const url = options.customUrl || await this.resolveSheetUrl(companyId, sheetName);
+    const bucketKey = this.getLocalBucketKey(sheetName, companyId, url);
+
     const localStore = loadLocalStore();
-    const records = localStore[sheetName] || [];
-    localStore[sheetName] = records.filter(r => String(r.id) !== String(id));
+    const records = localStore[bucketKey] || [];
+    localStore[bucketKey] = records.filter(r => String(r.id) !== String(id));
     saveLocalStore(localStore);
 
     // Sync to Google Sheet
-    const config = getConfig();
-    const url = config.GOOGLE_SHEET_WEBAPP_URL;
     if (url && url.startsWith('http')) {
       try {
         await fetch(url, {

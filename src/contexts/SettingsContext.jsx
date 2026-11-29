@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import db, { SHEET_NAMES } from '../services/googleSheets';
 import { BUSINESS_PRESETS } from '../utils/presets';
+import { useAuth } from './AuthContext';
 
 const SettingsContext = createContext(null);
 
@@ -39,6 +40,7 @@ const DEFAULT_SETTINGS = {
 };
 
 export function SettingsProvider({ children }) {
+  const { user } = useAuth();
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
 
@@ -46,37 +48,53 @@ export function SettingsProvider({ children }) {
     try {
       const allSettings = await db.getSettings();
       let needsPersist = false;
+      const fallbackCompanyName = user?.company_name || 'Sai Ram Mobile Care & Service Center';
       
       // Auto-migrate any legacy "Vertex Invoicing Corp" or USD references
       if (allSettings.company_name === 'Vertex Invoicing Corp' || !allSettings.company_name) {
-        allSettings.company_name = 'Sai Ram Mobile Care & Service Center';
-        needsPersist = true;
+        allSettings.company_name = fallbackCompanyName;
+        needsPersist = Boolean(user);
       }
       if (allSettings.company_tagline === 'Enterprise Invoicing & Financial Operations' || !allSettings.company_tagline) {
         allSettings.company_tagline = 'Smartphone Display, Battery & Motherboard Specialists';
-        needsPersist = true;
+        needsPersist = Boolean(user);
       }
       if (allSettings.currency !== 'INR' || allSettings.currency_symbol !== '₹') {
         allSettings.currency = 'INR';
         allSettings.currency_symbol = '₹';
-        needsPersist = true;
+        needsPersist = Boolean(user);
       }
       if (allSettings.business_type !== 'mobile_service') {
         allSettings.business_type = 'mobile_service';
-        needsPersist = true;
+        needsPersist = Boolean(user);
       }
       if (allSettings.allow_custom_items !== 'true') {
         allSettings.allow_custom_items = 'true';
-        needsPersist = true;
+        needsPersist = Boolean(user);
       }
       if (allSettings.allow_custom_price !== 'true') {
         allSettings.allow_custom_price = 'true';
-        needsPersist = true;
+        needsPersist = Boolean(user);
       }
 
-      if (needsPersist) {
+      // Overlay logged-in shop owner's own profile defaults if not explicitly overridden in Settings sheet
+      const shopDefaults = {};
+      if (user && user.role !== 'admin') {
+        if (user.company_name && (!allSettings.company_name || allSettings.company_name === 'Sai Ram Mobile Care & Service Center')) {
+          shopDefaults.company_name = user.company_name;
+        }
+        if (user.phone && !allSettings.company_phone) shopDefaults.company_phone = user.phone;
+        if (user.email && !allSettings.company_email) shopDefaults.company_email = user.email;
+        if (user.address && !allSettings.company_address) shopDefaults.company_address = user.address;
+        if (user.gstin && !allSettings.tax_id) shopDefaults.tax_id = `GSTIN: ${user.gstin}`;
+        if (user.upi_id && !allSettings.upi_id) shopDefaults.upi_id = user.upi_id;
+        if (user.invoice_prefix && !allSettings.invoice_prefix) shopDefaults.invoice_prefix = user.invoice_prefix;
+        if (user.state && !allSettings.state_name) shopDefaults.state_name = user.state;
+      }
+
+      if (needsPersist && user) {
         try {
-          await db.updateSetting('company_name', allSettings.company_name);
+          await db.updateSetting('company_name', shopDefaults.company_name || allSettings.company_name);
           await db.updateSetting('company_tagline', allSettings.company_tagline);
           await db.updateSetting('currency', 'INR');
           await db.updateSetting('currency_symbol', '₹');
@@ -88,13 +106,13 @@ export function SettingsProvider({ children }) {
         }
       }
 
-      setSettings(prev => ({ ...prev, ...allSettings }));
+      setSettings({ ...DEFAULT_SETTINGS, ...allSettings, ...shopDefaults });
     } catch (error) {
       console.error('Failed to load settings:', error);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.id, user?.company_id]);
 
   useEffect(() => {
     loadSettings();

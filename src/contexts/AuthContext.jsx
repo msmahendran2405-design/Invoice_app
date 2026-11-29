@@ -61,11 +61,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   const switchCompany = useCallback((companyId) => {
+    db.clearCache();
     setActiveCompanyId(String(companyId));
     localStorage.setItem(ACTIVE_COMPANY_KEY, String(companyId));
   }, []);
 
   const login = useCallback(async (username, password) => {
+    db.clearCache();
     const loggedInUser = await authService.login(username, password);
     const sessionUser = { ...loggedInUser };
     delete sessionUser.password_hash;
@@ -80,6 +82,7 @@ export function AuthProvider({ children }) {
   }, [loadCompanies]);
 
   const logout = useCallback(() => {
+    db.clearCache();
     authService.logout();
     setUser(null);
   }, []);

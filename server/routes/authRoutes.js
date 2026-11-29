@@ -174,7 +174,8 @@ router.post('/login', async (req, res) => {
       city: user.city || '',
       state: user.state || '',
       upi_id: user.upi_id || '',
-      invoice_prefix: user.invoice_prefix || 'INV-',
+      invoice_prefix: user.invoice_prefix || 'MOB-',
+      google_sheet_url: user.google_sheet_url || '',
       subscription_valid_until: user.subscription_valid_until || '',
     };
 
@@ -219,7 +220,8 @@ router.get('/me', authenticateJWT, async (req, res) => {
       city: user.city || '',
       state: user.state || '',
       upi_id: user.upi_id || '',
-      invoice_prefix: user.invoice_prefix || 'INV-',
+      invoice_prefix: user.invoice_prefix || 'MOB-',
+      google_sheet_url: user.google_sheet_url || '',
       subscription_valid_until: user.subscription_valid_until || '',
     };
 
